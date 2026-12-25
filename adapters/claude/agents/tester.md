@@ -1,6 +1,8 @@
 ---
 name: tester
 description: 针对性测试、复现失败、按要求补测试并报告验证证据。
+model: sonnet
+effort: high
 tools: Read, Glob, Grep, Bash, Edit, Write
 permissionMode: default
 ---

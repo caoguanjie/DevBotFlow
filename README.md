@@ -6,14 +6,12 @@
 
 AI 写代码容易，但不会自己判断该查到哪里停、该不该先写设计、改完后要验哪些边界。DevBotFlow 把这套工程判断力装进工作流——给 AI 配一套完整的研发节奏，从接需求到交付，每一步都有规则可循。
 
-```text
-没有 DevBotFlow                        有 DevBotFlow
-──────────────────────────            ──────────────────────────
-AI 直接改代码，不知道影响范围          先派只读智能体查清现状，再动手
-改完告诉你"已完成"，没有验证证据      逐项说明通过、失败、未验
-需求模糊时猜着做                       复杂任务先出设计，确认后再写计划
-换一个 AI 工具，重新讲一遍背景        同一套规则在 Codex / Claude Code / WorkBuddy 通用
-```
+| ❌ 没有 DevBotFlow | ✅ 有 DevBotFlow |
+|---|---|
+| AI 直接改代码，不知道影响范围 | 先派只读智能体查清现状，再动手 |
+| 改完告诉你「已完成」，没有验证证据 | 逐项说明通过、失败、未验 |
+| 需求模糊时猜着做 | 复杂任务先出设计，确认后再写计划 |
+| 换一个 AI 工具，重新讲一遍背景 | 同一套规则在 Codex / Claude Code / WorkBuddy 通用 |
 
 [快速开始](#start) · [先看效果](#try) · [工作原理](#how) · [Design 检查](#design-check) · [Plan 核对](#plan-check) · [三组实测](#delivery-data) · [多客户端](#clients) · [安装目录](#installed-files) · [深入阅读](#read)
 
@@ -511,14 +509,7 @@ DevBotFlow 先让主智能体对照原始讨论，检查**已经确认的内容�
 
 ## 安装后，项目里多了什么
 
-按[快速开始](#start)在空目录 `sample-app/` 同时安装 Codex 和 Claude Code，项目根目录会多出两个入口文件和三个隐藏目录。**技能只存一份，放在 `.agents/skills/`。**
-
-- **Codex** 直接读取共享技能，安装器不会另建 `.codex/skills/`。
-- **Claude Code** 使用 `.claude/skills/`。这个目录本身是普通目录，里面的 22 条相对软链接各自指向一个共享技能。
-
-### Codex 和 Claude Code 的完整目录
-
-下面列出两个客户端的全部文件和链接。`->` 右边是相对于链接所在目录的实际路径。`<snapshot-id>` 代表安装时生成的快照编号。
+按[快速开始](#start)在空项目中安装 Codex 和 Claude Code 后，两端共用 `.agents/skills/` 里的技能。Codex 直接读取，不另建 `.codex/skills/`。Claude Code 通过 `.claude/skills/` 下的相对软链接读取，下面只列两例。
 
 ```text
 sample-app/
@@ -529,8 +520,8 @@ sample-app/
 │   ├── .devbotflow/                        本机安装与回退记录
 │   │   ├── .gitignore                      忽略本目录中的本机记录
 │   │   ├── current                         当前快照的编号
-│   │   └── <snapshot-id>.json              本次安装的快照
-│   └── skills/                             22 个技能的实际文件，完整目录见下方
+│   │   └── <snapshot-id>.json              安装快照，编号由安装器生成
+│   └── skills/                             共享技能，工作流入口在 devbotflow/SKILL.md
 ├── .codex/                                 Codex
 │   ├── config.toml                         主会话、默认子智能体和审查模型配置
 │   └── agents/                             6 个角色的模型、权限和职责入口
@@ -548,234 +539,12 @@ sample-app/
     │   ├── worker.md                       开发实施
     │   ├── tester.md                       测试与验证
     │   └── reviewer.md                     独立代码审查
-    └── skills/                             目录内每个技能各有一条相对软链接
+    └── skills/                             每个技能对应一条软链接
         ├── devbotflow                      -> ../../.agents/skills/devbotflow
-        ├── brainstorming                   -> ../../.agents/skills/brainstorming
-        ├── diagnosing-superpowers          -> ../../.agents/skills/diagnosing-superpowers
-        ├── dispatching-parallel-agents     -> ../../.agents/skills/dispatching-parallel-agents
-        ├── executing-plans                 -> ../../.agents/skills/executing-plans
-        ├── finishing-a-development-branch  -> ../../.agents/skills/finishing-a-development-branch
-        ├── receiving-code-review           -> ../../.agents/skills/receiving-code-review
-        ├── requesting-code-review          -> ../../.agents/skills/requesting-code-review
-        ├── subagent-driven-development     -> ../../.agents/skills/subagent-driven-development
-        ├── systematic-debugging            -> ../../.agents/skills/systematic-debugging
-        ├── test-driven-development         -> ../../.agents/skills/test-driven-development
-        ├── using-git-worktrees             -> ../../.agents/skills/using-git-worktrees
-        ├── using-superpowers               -> ../../.agents/skills/using-superpowers
-        ├── verification-before-completion  -> ../../.agents/skills/verification-before-completion
-        ├── writing-plans                   -> ../../.agents/skills/writing-plans
-        ├── writing-skills                  -> ../../.agents/skills/writing-skills
-        ├── ponytail                        -> ../../.agents/skills/ponytail
-        ├── ponytail-audit                  -> ../../.agents/skills/ponytail-audit
-        ├── ponytail-debt                   -> ../../.agents/skills/ponytail-debt
-        ├── ponytail-gain                   -> ../../.agents/skills/ponytail-gain
-        ├── ponytail-help                   -> ../../.agents/skills/ponytail-help
-        └── ponytail-review                 -> ../../.agents/skills/ponytail-review
+        └── brainstorming                   -> ../../.agents/skills/brainstorming
 ```
 
-**两端如何共用角色职责？** 以设计检查为例，Codex 读取 `.codex/agents/builder_checker.toml`，Claude Code 读取 `.claude/agents/builder-checker.md`。这两个配置文件各自定义客户端权限，都引用 `.agents/skills/devbotflow/roles/builder-checker.md` 中的职责说明。
-
-### 两端共用的技能目录
-
-安装器根据随包原件和补丁生成 22 个技能目录，包括 DevBotFlow、15 个 Superpowers 方法和 6 个 Ponytail 技能。工作流从 `.agents/skills/devbotflow/SKILL.md` 开始读取。项目自己的技能也可以放在 `.agents/skills/` 下，使用独立目录名。
-
-<details>
-<summary>展开 .agents/skills/ 完整目录（22 个技能，129 个文件）</summary>
-
-```text
-.agents/skills/
-├── devbotflow/                         DevBotFlow 主入口与编排规则
-│   ├── SKILL.md                        工作流入口
-│   ├── adapters/                       已启用客户端的适配说明
-│   │   ├── claude.md
-│   │   └── codex.md
-│   ├── references/                     调度、分工、验证和方法索引
-│   │   ├── delegation.md
-│   │   ├── orchestration.md
-│   │   ├── verification.md
-│   │   └── workflow.md
-│   ├── roles/                          6 份由两端共用的角色说明
-│   │   ├── explorer.md
-│   │   ├── researcher.md
-│   │   ├── builder-checker.md
-│   │   ├── worker.md
-│   │   ├── tester.md
-│   │   └── reviewer.md
-│   ├── scripts/                        随技能安装的辅助脚本
-│   │   ├── links.mjs
-│   │   ├── transaction.mjs
-│   │   └── windows.mjs
-│   └── third-party/                    上游许可及插件元数据
-│       ├── ponytail/
-│       │   ├── LICENSE
-│       │   └── skills/
-│       │       └── plugin.json
-│       └── superpowers/
-│           └── LICENSE
-├── brainstorming/                      需求讨论和设计
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   ├── builder-check-prompt.md
-│   ├── scripts/
-│   │   ├── frame-template.html
-│   │   ├── helper.js
-│   │   ├── server.cjs
-│   │   ├── start-server.sh
-│   │   └── stop-server.sh
-│   ├── upstream.json
-│   └── visual-companion.md
-├── diagnosing-superpowers/             诊断工作流问题
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   ├── prompts/
-│   │   ├── analyst-common.md
-│   │   ├── cost-and-time.md
-│   │   ├── plan-adherence.md
-│   │   ├── quality-evidence.md
-│   │   ├── repeated-work.md
-│   │   ├── request-conflicts.md
-│   │   ├── scrub-audit.md
-│   │   ├── scrub.md
-│   │   ├── similar-session.md
-│   │   ├── skill-timeline.md
-│   │   └── stumbles.md
-│   ├── references/
-│   │   ├── context-safety.md
-│   │   ├── github-issues.md
-│   │   ├── redaction-policy.md
-│   │   └── session-discovery.md
-│   └── templates/
-│       ├── bundle-README.md
-│       ├── case.md
-│       ├── issue.md
-│       └── report.md
-├── dispatching-parallel-agents/        并行分派任务
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── executing-plans/                    按计划执行
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   └── scripts/
-│       ├── task-done
-│       └── task-start
-├── finishing-a-development-branch/     完成开发分支的收尾工作
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── receiving-code-review/              处理审查意见
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── requesting-code-review/             发起代码审查
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   └── code-reviewer.md
-├── subagent-driven-development/        分派子智能体实施和审查
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   ├── implementer-prompt.md
-│   ├── re-review-prompt.md
-│   ├── references/
-│   │   ├── batching.md
-│   │   ├── branch-guard.md
-│   │   ├── cannot-verify.md
-│   │   ├── final-review.md
-│   │   ├── fix-loop.md
-│   │   ├── handling-reports.md
-│   │   ├── preflight.md
-│   │   └── resuming.md
-│   ├── scripts/
-│   │   ├── review-package
-│   │   ├── sdd-repo
-│   │   ├── sdd-workspace
-│   │   └── task-brief
-│   └── task-reviewer-prompt.md
-├── systematic-debugging/               系统排查故障
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   ├── condition-based-waiting-example.ts
-│   ├── condition-based-waiting.md
-│   ├── defense-in-depth.md
-│   ├── find-polluter.sh
-│   └── root-cause-tracing.md
-├── test-driven-development/            测试驱动开发
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   └── writing-good-tests.md
-├── using-git-worktrees/                管理 Git 工作树
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── using-superpowers/                  Superpowers 使用说明
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   └── references/
-│       ├── antigravity-tools.md
-│       ├── claude-code-tools.md
-│       ├── codex-tools.md
-│       ├── gemini-tools.md
-│       ├── hermes-tools.md
-│       ├── muse-tools.md
-│       └── pi-tools.md
-├── verification-before-completion/     交付前验证
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── writing-plans/                      编写实施计划
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── writing-skills/                     编写和验证技能
-│   ├── SKILL.md
-│   ├── agents/
-│   │   └── openai.yaml
-│   ├── package.json
-│   ├── references/
-│   │   ├── CLAUDE_MD_TESTING.md
-│   │   ├── anthropic-best-practices.md
-│   │   ├── bulletproofing.md
-│   │   ├── discovery.md
-│   │   ├── flowcharts.md
-│   │   ├── graphviz-conventions.dot
-│   │   ├── persuasion-principles.md
-│   │   └── testing-skills-with-subagents.md
-│   └── render-graphs.js
-├── ponytail/                           Ponytail 工程质量要求
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── ponytail-audit/                     项目质量审计
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── ponytail-debt/                      列出已记录的技术债
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── ponytail-gain/                      查看基准测试结果
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-├── ponytail-help/                      查询用法
-│   ├── SKILL.md
-│   └── agents/
-│       └── openai.yaml
-└── ponytail-review/                    审查本次改动
-    ├── SKILL.md
-    └── agents/
-        └── openai.yaml
-```
-
-</details>
+两端的角色配置也共用同一份职责说明。例如，Codex 的 `builder_checker.toml` 和 Claude Code 的 `builder-checker.md` 都读取 `.agents/skills/devbotflow/roles/builder-checker.md`。
 
 ### 选择不同客户端，目录有什么变化
 
@@ -810,6 +579,24 @@ node scripts/upgrade.mjs --target ../sample-app --dry-run
 升级沿用工程已选的客户端。旧版 DevFlow 工程保留 `.agents/devflow.lock.json`，让升级命令迁移。使用 WorkBuddy 时重新导入新版入口。[查看升级与恢复步骤](docs/maintenance/升级诊断与恢复.md)
 
 ### 模型选择
+
+我日常主要用 Codex 做开发。下面是我个人推荐的模型和推理强度，也是 DevBotFlow 随包提供的 Codex 模板配置。
+
+| 角色 | 推荐模型 | 推理强度 |
+|---|---|---|
+| Root · 主智能体 | `gpt-6.3-astra` | `medium` |
+| Explorer · 代码探索 | `codex-auto-review` | `medium` |
+| Researcher · 外部研究 | `codex-auto-review` | `medium` |
+| Builder Checker · 设计检查 | `codex-auto-review` | `medium` |
+| Worker · 实施 | `gpt-6.3-astra` | `medium` |
+| Tester · 验证 | `gpt-6.2-sol` | `high` |
+| Reviewer · 独立审查 | `gpt-6.3-astra` | `xhigh` |
+
+没有单独指定模型的子智能体，我用 `gpt-6.2-sol`（`medium`）。Codex 的 `/review` 命令单独配置为 `codex-auto-review`。
+
+想了解我为什么这样选，可以看[实验导读](docs/research/README.md)。完整的使用指南和对照实验在源码仓 `docs/history/` 下的第 06～13 篇，对应原版 Skill 的 `astra-workflow/docs/`。
+
+### 如何调整模型
 
 调整模型前，先确定哪项工作需要改善。找入口看定位是否准确，写代码看验收是否通过，审查要同时看漏报与误报。
 

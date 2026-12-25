@@ -1,6 +1,8 @@
 ---
 name: builder-checker
 description: 独立检查设计能否指导实施，报告影响计划编写的关键缺口。
+model: opus
+effort: high
 tools: Read, Glob, Grep
 permissionMode: plan
 ---

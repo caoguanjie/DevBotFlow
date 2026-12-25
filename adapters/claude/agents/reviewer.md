@@ -1,6 +1,8 @@
 ---
 name: reviewer
 description: 独立只读审查实际差异，定位正确性、权限、并发和回归问题。
+model: opus
+effort: high
 tools: Read, Glob, Grep
 permissionMode: plan
 ---

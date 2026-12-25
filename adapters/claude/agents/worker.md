@@ -1,6 +1,8 @@
 ---
 name: worker
 description: 在授权的文件、业务边界和验收条件内实施任务。
+model: sonnet
+effort: medium
 tools: Read, Glob, Grep, Bash, Edit, Write
 permissionMode: default
 ---

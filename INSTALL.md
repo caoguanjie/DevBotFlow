@@ -38,13 +38,13 @@
 
 ### 1. 校验并解压
 
-以下示例用 1.0.6。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
+以下示例用 1.0.7。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
 
 | 终端 | 命令 | 正常结果 |
 |---|---|---|
-| macOS | `shasum -a 256 -c devbotflow-1.0.6.zip.sha256` | 文件名后显示 `OK` |
-| Linux | `sha256sum -c devbotflow-1.0.6.zip.sha256` | 提示校验成功 |
-| Windows PowerShell | `Get-FileHash .\devbotflow-1.0.6.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
+| macOS | `shasum -a 256 -c devbotflow-1.0.7.zip.sha256` | 文件名后显示 `OK` |
+| Linux | `sha256sum -c devbotflow-1.0.7.zip.sha256` | 提示校验成功 |
+| Windows PowerShell | `Get-FileHash .\devbotflow-1.0.7.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
 
 摘要不符就停止，重新取得配套文件。将 ZIP 解压到一个新的空目录，保留内部文件名和目录结构。进入能直接看到 `INSTALL.md`、`manifest.json` 和 `scripts/` 的 `devbotflow/` 目录。
 

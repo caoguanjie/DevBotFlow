@@ -1,6 +1,8 @@
 ---
 name: explorer
 description: 只读定位代码、追踪调用链或调查影响。单点定位时返回位置与符号。
+model: haiku
+effort: high
 tools: Read, Glob, Grep
 permissionMode: plan
 ---

@@ -76,15 +76,24 @@ test('Codex 六个原生角色沿用模型和沙箱并引用共享职责', async
 });
 
 test('Claude 六个原生角色限制工具并引用同一份共享职责', () => {
+  const defaults = {
+    'explorer': ['haiku', 'high'],
+    'researcher': ['sonnet', 'medium'],
+    'worker': ['sonnet', 'medium'],
+    'tester': ['sonnet', 'high'],
+    'reviewer': ['opus', 'high'],
+    'builder-checker': ['opus', 'high'],
+  };
   const directory = 'adapters/claude/agents';
   assertRoles(directory, 'md', roles.map(role => role.name));
 
   for (const role of roles) {
     const { fields, body } = frontmatter(`${directory}/${role.name}.md`);
-    assert.deepEqual(Object.keys(fields).sort(), ['description', 'name', 'permissionMode', 'tools']);
+    assert.deepEqual(Object.keys(fields).sort(), ['description', 'effort', 'model', 'name', 'permissionMode', 'tools']);
     assert.equal(fields.name, role.name);
     assert.ok(fields.description);
     assert.deepEqual(fields.tools.split(', ').sort(), role.tools.split(', ').sort(), role.name);
+    assert.deepEqual([fields.model, fields.effort], defaults[role.name], role.name);
     assert.equal(fields.permissionMode, role.writable ? 'default' : 'plan', role.name);
     assertRoleReference(body, role.name);
   }
