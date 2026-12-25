@@ -27,7 +27,8 @@
       "003-evidence.patch": "49bc7196c15fcc95c851c2b479fe41ecbb5047b303fd97b789ac09048b20f780",
       "004-git.patch": "2dc7e32702b169024eae2f2315f320c08bb714673c9dc9e978debd207df71c7c",
       "005-plan-naming.patch": "b39d166998ac0af712b0262abcf814ce724e489cf40adffcaca2ab59ea9d23c2",
-      "006-shared-layout.patch": "a3e46a4fa0ab3045fd7b052a5e80b395a1bee39ead4de4157b13d9fe03172127"
+      "006-shared-layout.patch": "a3e46a4fa0ab3045fd7b052a5e80b395a1bee39ead4de4157b13d9fe03172127",
+      "007-design-approval.patch": "2b7f24820931efd76bc10bdfeec10583330f521b8cb789abc7dd7f2d50f30912"
     }
   },
   "ponytail": {

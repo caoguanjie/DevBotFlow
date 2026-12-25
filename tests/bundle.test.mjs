@@ -26,7 +26,12 @@ test('锁定原件构建出 15 + 6 个原名方法、许可及执行位', () => 
     }
   }
   assert.match(files.get('superpowers/skills/using-superpowers/SKILL.md').toString(), /return to DevBotFlow/)
-  assert.doesNotMatch(files.get('superpowers/skills/brainstorming/SKILL.md').toString().split('\n')[2], /any creative work/)
+  const brainstorming = files.get('superpowers/skills/brainstorming/SKILL.md').toString()
+  assert.doesNotMatch(brainstorming.split('\n')[2], /any creative work/)
+  assert.match(brainstorming, /DevBotFlow owns the dispatch of the required\nindependent read-only Builder Check/)
+  assert.match(brainstorming, /leave it pending\nwhen qualified review is unavailable/)
+  assert.match(brainstorming, /explicit approval\nof the exact Design version after the applicable design check/)
+  assert.doesNotMatch(brainstorming, /dispatch a fresh subagent|as that builder yourself|short design doc as approved|go on to the plan/i)
 })
 
 test('一个补丁字节变化即拒绝构建', () => {

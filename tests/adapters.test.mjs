@@ -116,6 +116,15 @@ test('三端说明安装成共享 Skill 下的运行时指南', () => {
   }
 });
 
+test('Codex 适配说明区分真实派发、V1 关闭前状态和 V2 回收条件', () => {
+  const guide = read('adapters/codex/README.md');
+  assert.match(guide, /agent_type="explorer".*fork_context=false/);
+  assert.match(guide, /previous_status.*关闭前状态/);
+  assert.match(guide, /followup_task.*send_message.*不启动空闲代理/);
+  assert.match(guide, /没有活动任务、待处理消息.*驻留子线程/);
+  assert.match(guide, /interrupt_agent.*不代替永久关闭/);
+});
+
 test('WorkBuddy 导入入口由当前工程清单定位唯一共享入口', () => {
   const { fields, body } = frontmatter('adapters/workbuddy/devbotflow/SKILL.md');
   assert.equal(fields.name, 'devbotflow');

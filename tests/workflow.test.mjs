@@ -133,3 +133,66 @@ test('上游用项目内同一套方法，完整执行器与验收证据均有�
   assert.match(verification, /通过、失败、跳过.*未验证/)
   assert.match(verification, /只清理本次.*临时资源/)
 })
+
+test('复杂任务在检查设计前保存设计，实施前核对两份文档，简写与免审批不省略文件', () => {
+  const body = read(entry)
+  assert.match(body, /形成完整设计文档.*保存[\s\S]*Builder Check[\s\S]*编写完整实施计划.*保存[\s\S]*核对.*设计和计划文件.*派发实施/)
+  for (const dir of ['specs', 'plans']) {
+    assert.ok(body.includes(`docs/superpowers/${dir}/YYYY-MM-DD-<中文功能名>.md`))
+  }
+  assert.match(body, /仅讨论时.*不写文件/)
+  assert.match(body, /简写.*跳过审批.*仍须保存/)
+  assert.match(body, /明确.*不生成文档.*跳过.*阶段.*对应/)
+})
+
+test('主入口保留探索、设计追溯、交接与独审的具体执行要求', () => {
+  const body = read(entry)
+  assert.match(body, /首次搜索.*主线程不先/)
+  assert.match(body, /讨论记录.*提出、确认、纠正和否决/)
+  assert.match(body, /缺少设计时先补设计/)
+  assert.match(body, /未参与实施.*实际差异/)
+  assert.match(body, /仅派发任务不能算审查完成/)
+})
+
+test('委派逐项列明六个输入、正反例和收口条件', () => {
+  const body = read(referencePath('delegation')).replaceAll('**', '')
+  for (const field of ['目标', '范围', '上下文', '约束', '交付物', '验收标准']) {
+    assert.match(body, new RegExp(`^- ${field}[：\\s].+`, 'm'))
+  }
+  assert.match(body, /> 修复后端。[\s\S]*POST \/invoices.*币种.*测试.*不要编辑文件/)
+  assert.match(body, /每个文件或模块同一时刻只安排一个写入者/)
+  assert.match(body, /仍承担必要工作.*运行时，不得结束任务/)
+  assert.match(body, /未确认关闭或释放.*不声称已清理/)
+})
+
+test('编码、调试、研究各自保留有序步骤和禁止性要求', () => {
+  const body = read(referencePath('orchestration'))
+  for (const [name, count] of [['默认编码流程', 11], ['调试流程', 7], ['研究流程', 4]]) {
+    const section = body.split('## ' + name + '\n')[1]?.split('\n## ')[0]
+    assert.ok(section, name)
+    const steps = [...section.matchAll(/^(\d+)\. /gm)].map(match => Number(match[1]))
+    assert.deepEqual(steps, Array.from({ length: count }, (_, i) => i + 1), name)
+  }
+  assert.match(body, /不能只给通用子任务起同名/)
+  assert.match(body, /不得让多个执行智能体各自尝试相互竞争的修复方案/)
+  assert.match(body, /不得将未经核实的推测性外部说法用于实施决策/)
+  assert.match(body, /不得静默忽略失败的委派/)
+})
+
+test('最终验证逐条检查差异、行为、审查、测试、集成和未验项', () => {
+  const body = read(referencePath('verification'))
+  for (const [i, item] of ['最终差异', '行为', '实质性问题', '测试', '集成', '无法执行的验证'].entries()) {
+    assert.match(body, new RegExp(`^${i + 1}\\. .*${item}`, 'm'))
+  }
+  assert.match(body, /最终差异中是否存在非预期修改/)
+  assert.match(body, /不因进入最终阶段无条件重跑/)
+  assert.match(body, /不要逐项叙述子智能体的每个动作/)
+})
+
+test('点名方法仍保留分流、审批和脚本授权边界', () => {
+  const body = read(referencePath('workflow'))
+  assert.match(body, /从设计到验收[\s\S]*保存.*完整性核对.*builder_checker[\s\S]*完整实施计划保存/)
+  assert.match(body, /brainstorming.*不启动完整.*using-superpowers/)
+  assert.match(body, /TDD.*前后端.*设计和计划.*开发授权/)
+  assert.match(body, /不得通过脚本间接扩大权限/)
+})
