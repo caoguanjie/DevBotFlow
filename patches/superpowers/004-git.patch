@@ -1,0 +1,134 @@
+--- a/skills/subagent-driven-development/references/branch-guard.md
++++ b/skills/subagent-driven-development/references/branch-guard.md
+@@ -4,10 +4,10 @@
+ before you dispatch Task 1: implementers commit on the branch you are on.
+
+ **Branch before your first edit.** Run `git branch --show-current`. If it
+-prints `main` or `master`, create a branch for this plan before touching
++prints `main` or `master`, when authorized, create a branch for this plan before touching
+ any file (a worktree via superpowers:using-git-worktrees, or at least
+ `git switch -c <plan-file-basename>`), and make every commit there. This
+-is not a stop: it needs no permission, so do it and keep going. Commit on
++requires authorization. Otherwise return to DevBotFlow for local-only execution. Commit on
+ main only when your human partner has said in so many words to work on
+ main. "Execute the plan", "implement it" and "go ahead" are requests to do
+ the work, not consent to put it on main. Name the branch in your final
+--- a/skills/subagent-driven-development/references/final-review.md
++++ b/skills/subagent-driven-development/references/final-review.md
+@@ -17,8 +17,7 @@
+ from the working tree you're executing in (MERGE_BASE = the commit the
+ branch started from, e.g. `git merge-base main HEAD`) and include the
+ printed path in the final review dispatch, so the final reviewer reads
+-one file instead of re-deriving the branch diff with git commands. Dispatch
+-on the most capable available model (see SKILL.md's Model Selection), using
++one file instead of re-deriving the branch diff with git commands. Dispatch the configured independent reviewer using
+ superpowers:requesting-code-review's
+ [code-reviewer.md](../../requesting-code-review/code-reviewer.md). Point it at
+ the ledger's deferred-minor and parked lines so it can triage which must be
+@@ -52,8 +51,4 @@
+ made in secret.
+
+ When the final whole-branch review is clean and its fixes are merged,
+-delete this plan's workspace (`rm -rf <workspace>`) — the git history is
+-the record now. Sibling directories belong to other plans; leave them
+-alone.
+-
+-Use superpowers:finishing-a-development-branch.
++return the result to DevBotFlow. Clean up only identified disposable task artifacts. Preserve user files, the decision log and required evidence. Use finishing-a-development-branch only for requested Git delivery.
+--- a/skills/writing-skills/SKILL.md
++++ b/skills/writing-skills/SKILL.md
+@@ -382,7 +382,7 @@
+ - [ ] Supporting files only for tools or heavy reference
+
+ **Deployment:**
+-- [ ] Commit skill to git and push to your fork (if configured)
++- [ ] Commit or push only if the user requested that exact delivery
+ - [ ] Consider contributing back via PR (if broadly useful)
+
+ ## Discovery Workflow
+--- a/skills/executing-plans/SKILL.md
++++ b/skills/executing-plans/SKILL.md
+@@ -22,7 +22,7 @@
+ record that survives your own forgetting.
+
+ **Never on main:** if you are on `main` or `master`, your first action is
+-to create a branch for this plan (see Setup). No commit of this plan lands
++to check branch authorization (see Setup). No commit of this plan lands
+ on main unless your human partner explicitly asked for main.
+
+ **Narration:** between tool calls, narrate at most one short line — the
+@@ -120,7 +120,7 @@
+ prints `main` or `master`, create a branch for this plan before touching
+ any file (a worktree via superpowers:using-git-worktrees, or at least
+ `git switch -c <plan-file-basename>`), and make every commit there. This
+-is not a stop: it needs no permission, so do it and keep going. Commit on
++requires authorization. Otherwise return to DevBotFlow for local-only execution. Commit on
+ main only when your human partner has said in so many words to work on
+ main. "Execute the plan", "implement it" and "go ahead" are requests to do
+ the work, not consent to put it on main. Name the branch in your final
+@@ -218,7 +218,7 @@
+   continue. The ruling is carried, not remembered: later tasks that touch
+   the same interface read it from the ledger.
+
+-Commit as the plan's commit steps say. A task that spans several commits
++Commit only when authorized by the user. A task that spans several commits
+ is fine; BASE is what the review range is cut from, never `HEAD~1`.
+
+ ### 3. The completion contract
+@@ -321,11 +321,7 @@
+ message is the only place the decisions you took on your human partner's
+ behalf — and the findings you chose not to act on — reach them.
+
+-When the final review is clean and its fixes are committed, delete this
+-plan's workspace directory — the git history is the record now. Sibling
+-directories belong to other plans; leave them alone.
+-
+-Use superpowers:finishing-a-development-branch.
++Return to DevBotFlow after review. Preserve decisions and evidence. Clean up only disposable resources created for this task. Enter finishing-a-development-branch only for authorized Git delivery.
+
+ ## Common Rationalizations
+
+--- a/skills/using-git-worktrees/SKILL.md
++++ b/skills/using-git-worktrees/SKILL.md
+@@ -105,7 +105,7 @@
+ git check-ignore -q "<project-local-worktree-dir>/"
+ ```
+
+-**If NOT ignored (exit 1):** Add to `.gitignore`, commit the change, then proceed.
++**If NOT ignored (exit 1):** Use a permitted external directory or obtain authorization before changing tracking or committing.
+
+ **Why critical:** Prevents accidentally committing worktree contents to repository.
+
+@@ -173,7 +173,7 @@
+ | `worktrees/` exists | Use it (verify ignored) |
+ | Both exist | Use `.worktrees/` |
+ | Neither exists | Check instruction file, then default `.worktrees/` |
+-| Directory not ignored | Add to .gitignore + commit |
++| Directory not ignored | Use an authorized location |
+ | Permission error on create | Sandbox fallback, work in place |
+ | Tests fail during baseline | Report failures + ask |
+ | No package.json/Cargo.toml | Skip dependency install |
+--- a/skills/finishing-a-development-branch/SKILL.md
++++ b/skills/finishing-a-development-branch/SKILL.md
+@@ -28,9 +28,9 @@
+
+ ## Step 1: Verify Tests
+
+-Run the project's full test suite (`npm test` / `cargo test` / `pytest` / `go test ./...`).
+-
+-**If tests fail**, report the failures and stop — the menu comes after a green suite:
++Use the evidence rules from verification-before-completion. Require the full suite when mandated by the project or delivery scope. Reuse current qualifying results.
++
++**If tests fail**, block integration, diagnose and resolve in-scope failures. Report unrelated failures:
+
+ ```
+ Tests failing (<N> failures). Must fix before completing:
+@@ -90,6 +90,8 @@
+ Confirm before merging: merging into the wrong base is expensive to undo.
+
+ ## Step 4: Present Options
++
++If no Git delivery was requested, return to DevBotFlow. If the user already selected an action, respect that scope without asking again. Only when the requested delivery choice remains open, use the menu below.
+
+ **Normal repo and named-branch worktree — present exactly these 3 options:**
+

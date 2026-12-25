@@ -1,0 +1,97 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {spawnSync} from 'node:child_process'
+const source=path.resolve(import.meta.dirname,'..')
+const tmp=t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'devbotflow-中文 '))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  return dir
+}
+const lock='.agents/devbotflow.lock.json'
+const read=(r,p)=>fs.readFileSync(path.join(r,p),'utf8')
+const has=(r,p)=>fs.existsSync(path.join(r,p))
+function run(dir, cmd, ...args) {
+  const fail=args.at(-1)==='fail'
+  if(fail) args.pop()
+  const r=spawnSync(process.execPath,['scripts/'+cmd+'.mjs','--target',dir,...args],{cwd:source,encoding:'utf8'})
+  assert.equal(r.status===0,!fail,[cmd,...args,r.stderr,r.stdout].join(' '))
+  return r.stdout+r.stderr
+}
+for(const client of ['','codex','claude','workbuddy']) test('独立安装和移动 '+(client||'公共'),t=>{
+  const outer=tmp(t),dir=path.join(outer,'原件'),moved=path.join(outer,'换目录')
+  fs.mkdirSync(dir)
+  const args=client?['--client',client]:[]
+  run(dir,'install',...args)
+  assert.deepEqual(fs.readdirSync(dir),[])
+  run(dir,'install',...args,'--apply')
+  fs.renameSync(dir,moved)
+  const state=JSON.parse(read(moved,lock))
+  assert.deepEqual(state.clients,client?[client]:[])
+  assert.equal(state.entryProtocol,1)
+  assert.equal(Object.keys(state.files).filter(f=>f.endsWith('/SKILL.md')).length,22)
+  assert.equal(has(moved,'.git'),false)
+  assert.equal(has(moved,'.codex'),client==='codex')
+  assert.equal(has(moved,'.claude'),client==='claude')
+  assert.equal(has(moved,'.workbuddy'),false)
+  assert.equal(has(moved,'.codex/astra-local'),false)
+  assert.equal(has(moved,'.agents/skills/brainstorming/agents/openai.yaml'),client==='codex')
+  assert.equal(read(moved,'.agents/skills/brainstorming/SKILL.md').includes('disable-model-invocation: true'),client==='claude')
+  if(client==='claude') assert.equal(fs.readlinkSync(path.join(moved,'.claude/skills/devbotflow')),'../../.agents/skills/devbotflow')
+  assert.match(run(moved,'install',...args,'--dry-run'),/0 项变更/)
+  run(moved,'verify',...args)
+  assert.match(run(moved,'upgrade'),/0 项变更/)
+  run(moved,'rollback','--apply')
+  assert.equal(has(moved,lock),false)
+  assert.equal(has(moved,'AGENTS.md'),false)
+})
+test('增选端、手工入口、私有字段和回退',t=>{
+  const dir=tmp(t),custom='项目规则\n参见 .agents/skills/devbotflow/SKILL.md\n'
+  fs.writeFileSync(path.join(dir,'AGENTS.md'),custom)
+  fs.mkdirSync(path.join(dir,'.codex'))
+  fs.writeFileSync(path.join(dir,'.codex/config.toml'),'model = "my-model"\n# project\n[custom]\nignore = 42\n')
+  run(dir,'install','--client','codex','--apply')
+  const before=read(dir,lock)
+  run(dir,'install','--client','claude','--apply')
+  assert.match(read(dir,'.codex/config.toml'),/my-model/)
+  assert.match(read(dir,'.codex/config.toml'),/ignore = 42/)
+  assert.doesNotMatch(read(dir,lock),/my-model|ignore = 42/)
+  assert.equal(read(dir,'AGENTS.md'),custom)
+  run(dir,'rollback','--apply')
+  assert.equal(read(dir,lock),before)
+  run(dir,'verify','--client','codex')
+  run(dir,'rollback','--apply')
+  assert.equal(read(dir,'.codex/config.toml'),'model = "my-model"\n# project\n[custom]\nignore = 42\n')
+})
+test('拒绝越界、未知实体、手改受管块和协议错配',t=>{
+  const dir=tmp(t),other=tmp(t)
+  fs.symlinkSync(other,path.join(dir,'.agents'),'dir')
+  run(dir,'install','--apply','fail')
+  assert.deepEqual(fs.readdirSync(other),[])
+  fs.unlinkSync(path.join(dir,'.agents'))
+  fs.mkdirSync(path.join(dir,'.claude/skills/devbotflow'),{recursive:true})
+  run(dir,'install','--client','claude','--apply','fail')
+  assert.equal(has(dir,lock),false)
+  run(dir,'install','--apply')
+  const orig=read(dir,'AGENTS.md')
+  fs.writeFileSync(path.join(dir,'AGENTS.md'),orig.replace('SKILL.md','MANUAL.md'))
+  for(const c of ['install','verify','rollback']) run(dir,c,'fail')
+  fs.writeFileSync(path.join(dir,'AGENTS.md'),orig)
+  const state=JSON.parse(read(dir,lock))
+  fs.writeFileSync(path.join(dir,lock),JSON.stringify({...state,entryProtocol:9}))
+  run(dir,'upgrade','--apply','fail')
+  assert.equal(JSON.parse(read(dir,lock)).entryProtocol,9)
+})
+test('修改版方法或未知旧调度器不接管',t=>{
+  const dir=tmp(t)
+  fs.writeFileSync(path.join(dir,'AGENTS.md'),'<!-- astra-workflow:start -->\n本地改写\n<!-- astra-workflow:end -->')
+  run(dir,'install','--apply','fail')
+  fs.unlinkSync(path.join(dir,'AGENTS.md'))
+  fs.mkdirSync(path.join(dir,'.agents/skills/brainstorming'),{recursive:true})
+  fs.writeFileSync(path.join(dir,'.agents/skills/brainstorming/SKILL.md'),'local')
+  run(dir,'install','--apply','fail')
+  assert.equal(read(dir,'.agents/skills/brainstorming/SKILL.md'),'local')
+  assert.equal(has(dir,lock),false)
+})

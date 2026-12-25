@@ -1,0 +1,7 @@
+*.patch text eol=lf
+# The final empty context line is part of this Git hunk. Dropping it corrupts the patch.
+patches/superpowers/004-git.patch whitespace=-blank-at-eof
+*.mjs text eol=lf
+sources.lock text eol=lf
+*.zip binary
+vendor/** -text

@@ -1,0 +1,163 @@
+--- a/skills/using-superpowers/references/codex-tools.md
++++ b/skills/using-superpowers/references/codex-tools.md
+@@ -1,4 +1,6 @@
+ ## Subagent dispatch requires multi-agent support
++
++For a DevBotFlow project, follow the selected Codex adapter for tool arguments, agent lifecycle and waiting. The upstream examples below are for standalone Superpowers.
+
+ Which tools you get depends on the multi-agent version your model
+ preset selects (current presets run V2; older ones run V1). Trust your
+@@ -52,22 +54,7 @@
+
+ ## Model routing on spawns
+
+-Every `spawn_agent` you issue — including when you are yourself a
+-spawned child running a fan-out — sets `model` AND `reasoning_effort`
+-explicitly, per the Model Selection rules of the skill you are
+-executing. Setting `model` alone is a trap: the child's effort
+-silently resets to that model's default, not to yours.
+-
+-Ask your human partner to add a machine-level backstop to
+-`~/.codex/config.toml` so any spawn that slips through still routes to
+-a deliberate tier instead of silently inheriting the session's most
+-expensive model:
+-
+-```toml
+-[agents]
+-default_subagent_model = "<a mid-tier model from your spawn allowlist>"
+-default_subagent_reasoning_effort = "medium"
+-```
++Use the project role files and current defaults through DevBotFlow. Do not force model overrides or change user-level configuration.
+
+ ## Environment Detection
+
+@@ -99,11 +86,11 @@
+ ## Codex App Finishing
+
+ When the sandbox blocks branch/push operations (detached HEAD in an
+-externally managed worktree), the agent commits all work and informs
++externally managed worktree), preserve the work in place and inform
+ the user to use the App's native controls:
+
+ - **"Create branch"** — names the branch, then commit/push/PR via App UI
+ - **"Hand off to local"** — transfers work to the user's local checkout
+
+-The agent can still run tests, stage files, and output suggested branch
++Within granted scope, the agent can run tests and output suggested branch
+ names, commit messages, and PR descriptions for the user to copy.
+--- a/skills/subagent-driven-development/SKILL.md
++++ b/skills/subagent-driven-development/SKILL.md
+@@ -5,11 +5,11 @@
+
+ # Subagent-Driven Development
+
+-Execute plan by dispatching a fresh implementer subagent per task, a task review (spec compliance + code quality) after each, and a broad whole-branch review at the end.
++Execute an explicitly selected subagent-driven plan under DevBotFlow with an assigned implementer per task, a task review (spec compliance + code quality) after each, and a broad whole-branch review at the end.
+
+ **Why subagents:** You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
+
+-**Core principle:** Fresh subagent per task + task review (spec + quality) + broad final review = high quality, fast iteration
++**Core principle:** DevBotFlow may reuse a suitable implementer for related work. An independent reviewer must not have implemented the change. Assigned implementer + task review (spec + quality) + broad final review = high quality, fast iteration
+
+ **Narration:** between tool calls, narrate at most one short line — the
+ ledger and the tool results carry the record.
+@@ -29,6 +29,8 @@
+ that norms say you ask about first (a merge, a push to a shared branch, a
+ publish); and a plan so broken that every path forward is a guess. For those,
+ stop and ask.
++
++DevBotFlow owns model selection, agent lifecycle and authorization throughout this workflow. Follow the active role settings. Branch, worktree, ledger, commit and cleanup steps require their respective permissions. If commit-based tooling is out of scope, use DevBotFlow to review scoped working-tree changes and evidence instead.
+
+ ## When to Use
+
+@@ -143,7 +145,7 @@
+
+ ## Model Selection
+
+-Use the least powerful model that can handle each role to conserve cost and increase speed.
++Use the current DevBotFlow adapter and role configuration for model selection and dispatch. The upstream tier examples are for standalone Superpowers.
+
+ **Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
+
+@@ -161,9 +163,7 @@
+ **Fix-loop escalation (rounds 4-5)**: use a model at least one tier above
+ the implementer that got stuck.
+
+-**Always specify the model explicitly when dispatching a subagent.** An
+-omitted model inherits your session's model — often the most capable and
+-most expensive — which silently defeats this section.
++Use the configured roles. Never override them merely to follow a tier example.
+
+ **Turn count beats token price.** Wall-clock and context cost scale with how
+ many turns a subagent takes, and the cheapest models routinely take 2-3× the
+--- a/skills/subagent-driven-development/implementer-prompt.md
++++ b/skills/subagent-driven-development/implementer-prompt.md
+@@ -37,7 +37,7 @@
+     1. Implement exactly what the task specifies
+     2. Write tests (following TDD if task says to)
+     3. Verify implementation works
+-    4. Commit your work
++    4. Commit only if explicitly in scope. Otherwise report the working-tree diff.
+     5. Self-review (see below)
+     6. Report back
+
+@@ -47,7 +47,7 @@
+     It's always OK to pause and clarify. Don't guess or make assumptions.
+
+     While iterating, run the focused test for what you're changing; run the
+-    full suite once before committing, not after every edit.
++    required integration and regression checks for this change, preserving project gates.
+
+     ## You Do Not Dispatch Subagents
+
+--- a/skills/requesting-code-review/code-reviewer.md
++++ b/skills/requesting-code-review/code-reviewer.md
+@@ -49,7 +49,7 @@
+
+     ## Read-Only Review
+
+-    Your review is read-only on this checkout. Do not mutate the working tree, the index, HEAD, or branch state in any way. Use tools like `git show`, `git diff`, and `git log` to inspect history. If you need a working copy of a different revision, check it out into a separate temporary directory (e.g. `git worktree add /tmp/review-[SHA] [SHA]`) — never move HEAD on this checkout.
++    Your review is read-only on this checkout. Do not mutate the working tree, the index, HEAD, or branch state in any way. Use tools like `git show`, `git diff`, and `git log` to inspect history. If a separate working copy is needed, request a prepared path from the coordinator. Do not create a worktree or change Git metadata.
+
+     ## You Do Not Dispatch Subagents
+
+--- a/skills/requesting-code-review/SKILL.md
++++ b/skills/requesting-code-review/SKILL.md
+@@ -5,7 +5,7 @@
+
+ # Requesting Code Review
+
+-Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history.
++DevBotFlow assigns an independent reviewer when required. Reuse an existing review covering the same inputs and scope. The reviewer gets precisely crafted context for evaluation — never your session's history.
+
+ **Core principle:** Review early, review often.
+
+--- a/skills/receiving-code-review/SKILL.md
++++ b/skills/receiving-code-review/SKILL.md
+@@ -41,7 +41,7 @@
+
+ ```
+ IF any item is unclear:
+-  STOP - do not implement anything yet
++  Hold only the affected work and its dependencies. Continue clearly independent items.
+   ASK for clarification on unclear items
+
+ WHY: Items may be related. Partial understanding = wrong implementation.
+@@ -52,7 +52,7 @@
+ your human partner: "Fix 1-6"
+ You understand 1,2,3,6. Unclear on 4,5.
+
+-❌ WRONG: Implement 1,2,3,6 now, ask about 4,5 later
++❌ WRONG: Implement dependent items while 4 and 5 remain unclear.
+ ✅ RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
+ ```
+
+@@ -101,7 +101,7 @@
+
+ ```
+ FOR multi-item feedback:
+-  1. Clarify anything unclear FIRST
++  1. Clarify unclear dependencies before implementing affected items
+   2. Then implement in this order:
+      - Blocking issues (breaks, security)
+      - Simple fixes (typos, imports)

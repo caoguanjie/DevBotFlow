@@ -1,0 +1,47 @@
+{
+  "superpowers": {
+    "url": "https://github.com/obra/superpowers.git",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "version": "7.1.0",
+    "sha256": "83d04346c4e61bbc1cecd171e6251ae04b61783a3cbfa4b4b972e566cb01a783",
+    "skills": [
+      "brainstorming",
+      "diagnosing-superpowers",
+      "dispatching-parallel-agents",
+      "executing-plans",
+      "finishing-a-development-branch",
+      "receiving-code-review",
+      "requesting-code-review",
+      "subagent-driven-development",
+      "systematic-debugging",
+      "test-driven-development",
+      "using-git-worktrees",
+      "using-superpowers",
+      "verification-before-completion",
+      "writing-plans",
+      "writing-skills"
+    ],
+    "patches": {
+      "001-routing.patch": "c1494ae10a5b3bb2641cb5883c1e38521cf2b7cd4457f6d3d6a4ff836890073d",
+      "002-delegation.patch": "389329acc7293daf3c6cb9bd23c9dbe3654ebbbd55ef1227153ad292c7ee0e47",
+      "003-evidence.patch": "49bc7196c15fcc95c851c2b479fe41ecbb5047b303fd97b789ac09048b20f780",
+      "004-git.patch": "2dc7e32702b169024eae2f2315f320c08bb714673c9dc9e978debd207df71c7c",
+      "005-plan-naming.patch": "b39d166998ac0af712b0262abcf814ce724e489cf40adffcaca2ab59ea9d23c2",
+      "006-shared-layout.patch": "a3e46a4fa0ab3045fd7b052a5e80b395a1bee39ead4de4157b13d9fe03172127"
+    }
+  },
+  "ponytail": {
+    "url": "https://github.com/DietrichGebert/ponytail.git",
+    "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+    "version": "5.3.3",
+    "sha256": "f6c06a766f5c27c91198b2cb3110b766868ee4d21f5d1fd30f22350df76d68f8",
+    "skills": [
+      "ponytail",
+      "ponytail-audit",
+      "ponytail-debt",
+      "ponytail-gain",
+      "ponytail-help",
+      "ponytail-review"
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+--- a/skills/verification-before-completion/SKILL.md
++++ b/skills/verification-before-completion/SKILL.md
+@@ -17,7 +17,7 @@
+ NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+ ```
+
+-If you haven't run the verification command in this message, you cannot claim it passes.
++Accept command evidence from this task only for unchanged relevant code, artifacts, inputs and environment, with full coverage of the claim. Inspect the actual output. Rerun affected checks if evidence is stale, missing or invalidated.
+
+ ## The Gate Function
+
+@@ -25,7 +25,7 @@
+ BEFORE claiming any status or expressing satisfaction:
+
+ 1. IDENTIFY: What command proves this claim?
+-2. RUN: Execute the FULL command (fresh, complete)
++2. RUN: Execute the required command or reuse qualifying evidence above
+ 3. READ: Full output, check exit code, count failures
+ 4. VERIFY: Does output confirm the claim?
+    - If NO: State actual status with evidence
+@@ -39,7 +39,7 @@
+
+ | Claim | Requires | Not Sufficient |
+ |-------|----------|----------------|
+-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
++| Tests pass | Test command output: 0 failures | Stale run, "should pass" |
+ | Linter clean | Linter output: 0 errors | Partial check, extrapolation |
+ | Build succeeds | Build command: exit 0 | Linter passing, logs look good |
+ | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
+--- a/skills/test-driven-development/SKILL.md
++++ b/skills/test-driven-development/SKILL.md
+@@ -34,15 +34,7 @@
+ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+ ```
+
+-Write code before the test? Delete it. Start over.
+-
+-**No exceptions:**
+-- Don't keep it as "reference"
+-- Don't "adapt" it while writing tests
+-- Don't look at it
+-- Delete means delete
+-
+-Implement fresh from tests. Period.
++If implementation came first, preserve it. Verify RED on an isolated baseline or a safe reproduction, then GREEN on the fix. Never discard existing work to enforce the sequence. Disclose any missing proof. Do not claim test-first when it was not.
+
+ ## Red-Green-Refactor
+
+@@ -180,14 +172,9 @@
+
+ **Test fails?** Fix code, not test.
+
+-**Other tests fail?** Fix now.
+-
+-**"Other tests" means the project's suite, not just your file.** A
+-green run of the test you wrote is not a green suite. Before you call
+-the change done, run the project's test command (bare `pytest`,
+-`npm test`, `cargo test` — whatever the repo uses) even when your task
+-named only one test file. A scope statement in your task bounds the
+-deliverable, not your verification. Any failure that run shows —
++**Other tests fail?** Fix regressions caused by this change. Report unrelated failures.
++
++A green targeted test is not a green suite. Run the checks required by the project and risk, including the whole suite when required. Any failure that run shows —
+ including one you didn't cause — goes in your report by name; a red
+ test you watched scroll past and didn't mention is a report falsified
+ by omission.
+@@ -228,7 +215,7 @@
+ | "Tests after achieve same goals (spirit not ritual)" | Tests-after answer "what does this do?"; tests-first answer "what should this do?" Tests written after are biased by the code you already wrote — you verify the cases you remembered, not the ones you'd have discovered. Coverage without proof the tests work. |
+ | "Already manually tested" | Manual testing is ad-hoc: no record of what you covered, no way to re-run it when the code changes, easy to forget cases under pressure. "Worked when I tried it" ≠ comprehensive. Automated tests run the same way every time. |
+ | "Deleting X hours is wasteful" | Sunk cost fallacy — that time is already spent either way. The real choice: rewrite with TDD (high confidence) vs. keep it and bolt tests on after (low confidence, likely bugs). Keeping code you can't trust is the waste. |
+-| "Keep as reference, write tests first" | You'll adapt it. That's testing after. Delete means delete. |
++| "Keep as reference, write tests first" | Protect the original. Prove the regression test fails against an isolated baseline. |
+ | "Need to explore first" | Fine. Throw away exploration, start with TDD. |
+ | "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
+ | "TDD will slow me down" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
+@@ -251,7 +238,7 @@
+ - "TDD is dogmatic, I'm being pragmatic"
+ - "This is different because..."
+
+-**All of these mean: Delete code. Start over with TDD.**
++**Re-establish the red-green evidence without discarding existing work.**
+
+ ## Example: Bug Fix
+
+@@ -303,7 +290,7 @@
+ - [ ] Tests use real code (mocks only if unavoidable)
+ - [ ] Edge cases and errors covered
+
+-Can't check all boxes? You skipped TDD. Start over.
++Investigate unmet checks and report what remains unverified.
+
+ ## When Stuck
+
+--- a/skills/dispatching-parallel-agents/SKILL.md
++++ b/skills/dispatching-parallel-agents/SKILL.md
+@@ -163,5 +163,5 @@
+ After agents return:
+ 1. **Review each summary** - Understand what changed
+ 2. **Check for conflicts** - Did agents edit same code?
+-3. **Run full suite** - Verify all fixes work together
++3. **Verify integration** - Check all fixes together, including the full suite when required
+ 4. **Spot check** - Agents can make systematic errors
+--- a/skills/executing-plans/SKILL.md
++++ b/skills/executing-plans/SKILL.md
+@@ -228,8 +228,7 @@
+
+ - Every test the brief names exists and ran in this task, and you read
+   the output.
+-- The final test run for the task passed — `task-done` is that run, and
+-  it writes the command, exit status, summary line, and log filename into the ledger line.
++- The final required checks passed, with command, status, summary and evidence recorded.
+ - Every `Expected:` line in the brief was compared against real output.
+ - Every deviation from the brief has a `Ruling:` line in the ledger.
+
+@@ -238,7 +237,7 @@
+
+ ### 4. Complete the task
+
+-Run this skill's `bash scripts/task-done PLAN_FILE N BASE -- <test command>`
++If qualifying evidence is already available, record it directly without rerunning the tests. Otherwise run this skill's `bash scripts/task-done PLAN_FILE N BASE -- <test command>`
+ by its absolute path, from the working tree you're executing in, with the test command the brief names for the whole task. It runs the
+ tests, keeps the full output in the workspace, prints the tail, and — only
+ if they pass — appends the completion line to the ledger:
+@@ -261,17 +260,14 @@
+ by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
+ `git merge-base main HEAD`) and review from the file it prints.
+
+-**With a subagent tool:** dispatch the reviewer on the most capable
+-available model — the whole-branch review is a judgment task — using
++**With a subagent tool:** dispatch the configured independent reviewer using
+ superpowers:requesting-code-review's
+ [code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
+ package path, the plan and spec paths, the plan's Review Focus section
+ verbatim if it has one (the input classes and failure modes the plan's
+ tests do not exercise — the reviewer checks each deliberately), and a
+ pointer to the ledger's `Ruling:` lines so it can weigh the calls you
+-made. Specify the model
+-explicitly; an omitted model inherits the session's, which may not be the
+-most capable. This is the one fresh context the whole run buys. Do not
++made. This is the one fresh context the whole run buys. Do not
+ skip it, and do not replace it with your own read of the diff.
+
+ **Without a subagent tool:** read code-reviewer.md and perform that review

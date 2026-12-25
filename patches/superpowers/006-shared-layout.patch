@@ -1,0 +1,24 @@
+--- a/skills/brainstorming/scripts/server.cjs
++++ b/skills/brainstorming/scripts/server.cjs
+@@ -208,6 +208,7 @@
+ function readSuperpowersVersion() {
+   const root = path.join(__dirname, '../../..');
+   const manifests = [
++    path.join(__dirname, '../upstream.json'),
+     path.join(root, 'package.json'),
+     path.join(root, '.codex-plugin/plugin.json')
+   ];
+--- a/skills/diagnosing-superpowers/prompts/skill-timeline.md
++++ b/skills/diagnosing-superpowers/prompts/skill-timeline.md
+@@ -16,8 +16,9 @@
+    with something other than `superpowers`.
+ 4. For each human turn, compare the request text against the trigger
+    descriptions of the superpowers skills installed (read
+-   `<install root>/skills/*/SKILL.md` frontmatter `description` lines; the
+-   install root is in the case file). Report as findings:
++   `SKILL.md` frontmatter `description` lines from the install root in the
++   case file). For a DevBotFlow project, use `<project>/.agents/skills/*/SKILL.md`.
++   Report as findings:
+    - a skill invoked, with the request that preceded it (one finding per
+      invocation is fine when there are few; group by skill when many);
+    - a turn whose request matches a skill's trigger description with no

@@ -1,0 +1,32 @@
+--- a/skills/writing-plans/SKILL.md
++++ b/skills/writing-plans/SKILL.md
+@@ -14,6 +14,8 @@
+ **Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
+
+-**Save plans to:** `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`
+-- (User preferences for plan location override this default)
++**计划保存位置**  `docs/superpowers/plans/YYYY-MM-DD-<中文功能名>.md`
++
++先拟定一个适合作为文件名的中文一级标题，可保留 Jenkins 等必要的技术名称。日期使用创建计划当天的本地日期。去掉日期前缀、分隔短横线和扩展名后，文件名须与一级标题正文逐字相同，保留空格。不要另加英文后缀或版本号。标题避免路径分隔符和文件名禁用字符。
++例如，一级标题 `# Jenkins 部署适配实施计划` 对应 `docs/superpowers/plans/2026-12-15-Jenkins 部署适配实施计划.md`。保存前核对路径和标题，避免覆盖无关同名计划。用户明确指定位置或名称时遵从用户要求。
+
+ ## Scope Check
+@@ -55,4 +57,4 @@
+
+ ```markdown
+-# [Feature Name] Implementation Plan
++# <中文功能名>
+
+ > **For agentic workers:** Astra coordinates implementation using the authorized execution method. Steps use checkbox (`- [ ]`) syntax for tracking.
+--- a/skills/brainstorming/SKILL.md
++++ b/skills/brainstorming/SKILL.md
+@@ -277,8 +277,7 @@
+ or two each and goes straight to your human partner, without the
+ builder check.
+ 
+-**Where it goes:** in a software repo,
+-`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` unless the project or user specifies another location. Keep a discussion-only design in the conversation. Commit only when authorized, by path.
++**设计保存位置**  `docs/superpowers/specs/YYYY-MM-DD-<中文功能名>.md`，用户或项目另有约定时从其约定。设计与后续计划使用可互相定位的功能名。只讨论时把设计留在会话里，获得授权后才按路径提交。
+ 
+ **Builder check** (for a project): dispatch a fresh subagent with
+ `builder-check-prompt.md` in this directory. When you tell your human

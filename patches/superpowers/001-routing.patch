@@ -1,0 +1,107 @@
+--- a/skills/using-superpowers/SKILL.md
++++ b/skills/using-superpowers/SKILL.md
+@@ -1,7 +1,9 @@
+ ---
+ name: using-superpowers
+-description: Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions
++description: Run the complete Superpowers entry process only when explicitly requested.
+ ---
++
++Use this entry point only for an explicit full Superpowers request. In that mode use the following selection rules within the agreed scope. Otherwise return to DevBotFlow without invoking other skills.
+
+ <SUBAGENT-STOP>
+ If you were dispatched as a subagent to execute a specific task, ignore this skill.
+--- a/skills/brainstorming/SKILL.md
++++ b/skills/brainstorming/SKILL.md
+@@ -1,7 +1,9 @@
+ ---
+ name: brainstorming
+-description: "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation)."
++description: Explore requirements and design options when DevBotFlow routes work to design or the user explicitly requests brainstorming.
+ ---
++
++Follow DevBotFlow's task routing and approval gates when working under it.
+ 
+ # Brainstorming
+ 
+@@ -33,7 +35,7 @@
+    human partner pick one (see Lay out the approaches).
+ 2. Write the design doc, short or full (see Size the Work).
+ 3. Get their approval of that doc.
+-4. Invoke the superpowers:writing-plans skill.
++4. Return the approved design to DevBotFlow for planning or reuse of an existing plan.
+
+ If nothing is open when you write your first message and there's one
+ sensible way, steps 1 to 3 happen in that message (see Your First
+@@ -278,11 +280,7 @@
+ builder check.
+
+ **Where it goes:** in a software repo,
+-`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed by path
+-so nothing else already staged goes in with it:
+-`git add -- "<path>" && git commit -m "<message>" -- "<path>"`.
+-Otherwise, pick a sensible place and say where. Your human partner's
+-preferences override both.
++`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` unless the project or user specifies another location. Keep a discussion-only design in the conversation. Commit only when authorized, by path.
+
+ **Builder check** (for a project): dispatch a fresh subagent with
+ `builder-check-prompt.md` in this directory. When you tell your human
+@@ -316,8 +314,7 @@
+ stays labeled throwaway, and keeping what it produced is a new request
+ that comes back through this gate.
+
+-After the design doc is approved, the next step is the plan: invoke
+-superpowers:writing-plans and no other skill.
++After approval, hand off to DevBotFlow. Follow its approval gates and reuse a suitable plan when available.
+ </HARD-GATE>
+
+ ## Red Flags
+--- a/skills/writing-plans/SKILL.md
++++ b/skills/writing-plans/SKILL.md
+@@ -7,7 +7,7 @@
+
+ ## Overview
+
+-Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
++Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Plan commits only when authorized.
+
+ **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+@@ -56,7 +56,7 @@
+ ```markdown
+ # [Feature Name] Implementation Plan
+
+-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
++> **For agentic workers:** DevBotFlow coordinates implementation using the authorized execution method. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+ **Goal:** [One sentence describing what this builds]
+
+@@ -178,27 +178,4 @@
+
+ ## Execution Handoff
+
+-After saving and self-reviewing the plan, link it for your human partner
+-to read. If they have already explicitly supplied an execution method, ask
+-them to review the plan and confirm it captures what they want; wait for that
+-review before implementation, then use the preserved method. Otherwise, ask
+-them to review the plan and choose an execution method before implementation.
+-
+-**When no execution method has already been supplied:**
+-
+-**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
+-
+-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
+-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+-
+-**For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
+-
+-**When an execution method has already been supplied:**
+-
+-**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Does it capture what you want?"**
+-
+-**If Subagent-driven chosen:**
+-- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
+-
+-**If Native chosen:**
+-- **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
++Hand the self-reviewed plan to DevBotFlow. Respect the requested deliverable and any explicit plan-approval gate. Preserve any execution method the user specified. Otherwise DevBotFlow chooses inline or delegated execution. Do not request a second confirmation for work already authorized.

@@ -1,0 +1,7 @@
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+review_model = "codex-auto-review"
+
+[agents]
+default_subagent_model = "gpt-6.2-sol"
+default_subagent_reasoning_effort = "medium"
