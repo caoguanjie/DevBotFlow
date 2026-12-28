@@ -1,0 +1,34 @@
+[root]
+model = "gpt-6.3-astra"
+effort = "medium"
+
+[explorer]
+model = "codex-auto-review"
+effort = "medium"
+
+[researcher]
+model = "codex-auto-review"
+effort = "medium"
+
+[builder_checker]
+model = "codex-auto-review"
+effort = "medium"
+
+[worker]
+model = "gpt-6.3-astra"
+effort = "medium"
+
+[tester]
+model = "gpt-6.2-sol"
+effort = "high"
+
+[reviewer]
+model = "gpt-6.3-astra"
+effort = "xhigh"
+
+[default_subagent]
+model = "gpt-6.2-sol"
+effort = "medium"
+
+[review]
+model = "codex-auto-review"

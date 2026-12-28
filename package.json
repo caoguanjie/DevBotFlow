@@ -1,6 +1,6 @@
 {
   "name": "devbotflow",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "跨客户端通用研发工作流与离线安装工具",
   "private": true,
   "type": "module",

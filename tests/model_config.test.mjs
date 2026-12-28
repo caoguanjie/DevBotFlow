@@ -45,7 +45,11 @@ function fixture() {
   for (const name of roles) write(template(name), role(name));
   return {
     assets, root, config, fragmentPath, agent, template, files, write, read, readFile, apply,
-    plan: (options) => planModels(assets, root, { readFile, ...options }),
+    plan: (options) => {
+      const templates = new Map([['config.toml', files.get(fragmentPath)]]);
+      for (const name of roles) templates.set(`agents/${name}.toml`, files.get(template(name)));
+      return planModels(templates, root, { readFile, ...options });
+    },
   };
 }
 
@@ -255,7 +259,7 @@ test('rejects invalid baselines and unsupported writes without disclosing TOML v
   write(fragmentPath, 'api_key = "template-secret"\n' + fragment);
   assert.throws(() => plan(), /根配置模板/);
   files.delete(fragmentPath);
-  assert.throws(() => plan(), /缺少模板.*config\.fragment\.toml/);
+  assert.throws(() => plan(), /缺少模板.*config\.toml/);
 });
 
 test('roleDigest ignores managed model assignments and preserves all other role text', () => {

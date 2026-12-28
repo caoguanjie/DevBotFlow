@@ -1,7 +1,5 @@
 name = "researcher"
 description = "只读核实指定版本的 API、框架行为、依赖和外部文档。"
-model = "codex-auto-review"
-model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
 developer_instructions = """

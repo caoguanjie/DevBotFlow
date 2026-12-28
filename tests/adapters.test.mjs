@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { codexTemplates } from '../scripts/model_config.mjs';
+import toml from '../vendor/smol-toml/index.cjs';
 
 const root = new URL('../', import.meta.url);
 const shared = '.agents/skills/devbotflow';
 const lock = '.agents/devbotflow.lock.json';
 const roles = [
-  { name: 'builder-checker', codex: 'builder_checker', model: 'codex-auto-review', effort: 'medium', tools: 'Read, Glob, Grep' },
-  { name: 'explorer', codex: 'explorer', model: 'codex-auto-review', effort: 'medium', tools: 'Read, Glob, Grep' },
-  { name: 'researcher', codex: 'researcher', model: 'codex-auto-review', effort: 'medium', tools: 'Read, Glob, Grep, WebSearch, WebFetch' },
-  { name: 'reviewer', codex: 'reviewer', model: 'gpt-6.3-astra', effort: 'xhigh', tools: 'Read, Glob, Grep' },
-  { name: 'tester', codex: 'tester', model: 'gpt-6.2-sol', effort: 'high', tools: 'Read, Glob, Grep, Bash, Edit, Write', writable: true },
-  { name: 'worker', codex: 'worker', model: 'gpt-6.3-astra', effort: 'medium', tools: 'Read, Glob, Grep, Bash, Edit, Write', writable: true },
+  { name: 'builder-checker', codex: 'builder_checker', tools: 'Read, Glob, Grep' },
+  { name: 'explorer', codex: 'explorer', tools: 'Read, Glob, Grep' },
+  { name: 'researcher', codex: 'researcher', tools: 'Read, Glob, Grep, WebSearch, WebFetch' },
+  { name: 'reviewer', codex: 'reviewer', tools: 'Read, Glob, Grep' },
+  { name: 'tester', codex: 'tester', tools: 'Read, Glob, Grep, Bash, Edit, Write', writable: true },
+  { name: 'worker', codex: 'worker', tools: 'Read, Glob, Grep, Bash, Edit, Write', writable: true },
 ];
 
 function read(path) {
@@ -43,33 +46,28 @@ function assertRoleReference(prompt, name) {
   assert.deepEqual(references, [`${shared}/roles/${name}.md`]);
 }
 
-test('Codex 配置片段保留主模型、默认子模型和审查模型', async () => {
-  const template = read('adapters/codex/config.fragment.toml');
-  const { parse } = await import('../vendor/smol-toml/index.cjs');
-  const config = parse(template);
+test('Codex 按角色生成主配置与六个原生角色，保留沙箱和共享职责', () => {
+  const models = toml.parse(read('adapters/codex/models.toml'));
+  const templates = codexTemplates(fileURLToPath(new URL('adapters/codex', root)));
+  const config = toml.parse(templates.get('config.toml').toString());
   assert.deepEqual({ ...config, agents: { ...config.agents } }, {
-    model: 'gpt-6.3-astra',
-    model_reasoning_effort: 'medium',
-    review_model: 'codex-auto-review',
+    model: models.root.model,
+    model_reasoning_effort: models.root.effort,
+    review_model: models.review.model,
     agents: {
-      default_subagent_model: 'gpt-6.2-sol',
-      default_subagent_reasoning_effort: 'medium',
+      default_subagent_model: models.default_subagent.model,
+      default_subagent_reasoning_effort: models.default_subagent.effort,
     },
   });
-});
 
-test('Codex 六个原生角色沿用模型和沙箱并引用共享职责', async () => {
-  const directory = 'adapters/codex/agents';
-  assertRoles(directory, 'toml', roles.map(role => role.codex));
-  const { parse } = await import('../vendor/smol-toml/index.cjs');
-
+  assertRoles('adapters/codex/agents', 'toml', roles.map(role => role.codex));
   for (const role of roles) {
     const { name, description, model, model_reasoning_effort, sandbox_mode, developer_instructions } =
-      parse(read(`${directory}/${role.codex}.toml`));
+      toml.parse(templates.get(`agents/${role.codex}.toml`).toString());
     assert.equal(name, role.codex);
     assert.ok(description);
-    assert.equal(model, role.model, name);
-    assert.equal(model_reasoning_effort, role.effort, name);
+    assert.equal(model, models[name].model, name);
+    assert.equal(model_reasoning_effort, models[name].effort, name);
     assert.equal(sandbox_mode, role.writable ? 'workspace-write' : 'read-only', name);
     assertRoleReference(developer_instructions, role.name);
   }

@@ -1,7 +1,5 @@
 name = "worker"
 description = "在授权的文件、业务边界和验收条件内实施任务。"
-model = "gpt-6.3-astra"
-model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 
 developer_instructions = """

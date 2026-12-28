@@ -1,5 +1,9 @@
 # 版本记录
 
+## 1.0.9
+
+- Codex 的主会话、六个角色、默认子智能体和 `/review` 统一从 [models.toml](adapters/codex/models.toml) 读取配置。已有工程可通过 `--models-only` 单独同步。
+
 ## 1.0.8
 
 - 为 Claude Code 六个角色分别设置默认模型和推理强度，详见[模型选择与配置](docs/guides/05-模型选择与配置.md)。

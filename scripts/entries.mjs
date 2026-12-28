@@ -2,8 +2,8 @@ import path from 'node:path'
 import fs from 'node:fs'
 import {pkg,digest,asPosix} from './bundle.mjs'
 import {knownRole,migrateIndex,oldEntry} from './legacy.mjs'
-import {planModels,roleDigest} from './model_config.mjs'
-import {read,safe} from './transaction.mjs'
+import {codexTemplates,planModels,roleDigest} from './model_config.mjs'
+import {safe} from './transaction.mjs'
 import toml from '../vendor/smol-toml/index.cjs'
 
 const assets=path.join(pkg,'adapters/codex')
@@ -111,12 +111,10 @@ export function codex(batch,config,opts,legacy){
       comments[name]=note
     }
   }
-  const readFile=file=>{
-    if(path.relative(assets,file).startsWith('..'))return batch.read(asPosix(path.relative(batch.root,file)))
-    return fs.readFileSync(file)
-  }
+  const templates=codexTemplates(assets)
+  const readFile=file=>batch.read(asPosix(path.relative(batch.root,file)))
   const previous=config.models
-  const {plan,fields}=planModels(assets,batch.root,{readFile,modelsOnly:opts.modelsOnly,validateOnly:opts.preserveModels,
+  const {plan,fields}=planModels(templates,batch.root,{readFile,modelsOnly:opts.modelsOnly,validateOnly:opts.preserveModels,
     prefer:opts.preserveModels?'project':opts.prefer??(!previous&&!legacy?'project':undefined),previous,legacy})
   const configKey='.codex/config.toml'
   const rootConfig=plan.get(path.join(batch.root,configKey))??batch.read(configKey)
@@ -133,7 +131,7 @@ export function codex(batch,config,opts,legacy){
   config.codexRoles={}
   for(const name of roles){
     const key='.codex/agents/'+name
-    const template=read(assets,'agents/'+name)
+    const template=templates.get('agents/'+name)
     const fingerprint=roleDigest(template)
     const current=plan.get(path.join(batch.root,key))??batch.read(key)
     let data=current

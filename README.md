@@ -611,7 +611,7 @@ node scripts/upgrade.mjs --target ../sample-app --dry-run
         └── 在客户端选择可用模型，开新会话确认实际派发结果
 ```
 
-只同步 Codex 模型时，在已校验的包内运行下列预演。确认模板和本地设置的差异后，按[模型同步指南](docs/guides/05-模型选择与配置.md)处理。若要改变以后新装工程的默认模型，由维护者在源码仓修改模板并生成新版发行包。
+只同步 Codex 模型时，在已校验的包内运行下列预演。确认模板和本地设置的差异后，按[模型同步指南](docs/guides/05-模型选择与配置.md)处理。若要改变以后新装工程的默认模型，由维护者在源码仓修改 [adapters/codex/models.toml](adapters/codex/models.toml) 中对应的角色分组并生成新版发行包。
 
 ```sh
 node scripts/install.mjs --target ../sample-app --client codex --models-only --dry-run

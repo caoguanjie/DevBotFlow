@@ -4,6 +4,7 @@ import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
 import {spawnSync} from 'node:child_process'
+import toml from '../vendor/smol-toml/index.cjs'
 import AdmZip from '../vendor/adm-zip/adm-zip.js'
 import {pkg,digest} from '../scripts/bundle.mjs'
 import {makeRelease,unpack} from '../scripts/release.mjs'
@@ -108,15 +109,25 @@ test('另行同步新版模型后，旧版增选客户端保持同步值',t=>{
   fs.unlinkSync(path.join(next,'manifest.json'))
   write(next,'tests/release.test.mjs','')
   write(next,'package.json',JSON.stringify({...json(next,'package.json'),version:newerVersion}))
-  const template='adapters/codex/config.fragment.toml'
-  write(next,template,read(next,template).replace(/^model = .+$/m,'model = "updated-model"'))
+  const template='adapters/codex/models.toml'
+  const roles=['explorer','researcher','builder_checker','worker','tester','reviewer']
+  const models=toml.parse(read(next,template))
+  for(const name of ['root',...roles]) models[name].model='updated-'+name
+  write(next,template,toml.stringify(models))
+  const worker='.codex/agents/worker.toml'
+  write(dir,worker,read(dir,worker).replace(/^model_reasoning_effort = .+$/m,'model_reasoning_effort = "low"'))
   run(next,dir,'install','--client','codex','--models-only','--apply')
   const state=json(dir,lock)
   assert.equal(state.version,installedVersion)
-  assert.match(read(dir,'.codex/config.toml'),/updated-model/)
-  write(dir,'.codex/config.toml',read(dir,'.codex/config.toml').replace('"updated-model"','"""updated-model"""'))
+  for(const name of roles){
+    assert.ok(read(dir,'.codex/agents/'+name+'.toml').includes('model = "updated-'+name+'"'))
+  }
+  assert.match(read(dir,worker),/model_reasoning_effort = "low"/)
+  assert.match(run(next,dir,'install','--client','codex','--models-only','--dry-run'),/0 项变更/)
+  assert.match(read(dir,'.codex/config.toml'),/updated-root/)
+  write(dir,'.codex/config.toml',read(dir,'.codex/config.toml').replace('"updated-root"','"""updated-root"""'))
   run(old,dir,'install','--client','claude','--apply')
-  assert.match(read(dir,'.codex/config.toml'),/updated-model/)
+  assert.match(read(dir,'.codex/config.toml'),/updated-root/)
   assert.equal(json(dir,lock).configFields.modelTemplate.version,newerVersion)
   run(old,dir,'verify')
 })

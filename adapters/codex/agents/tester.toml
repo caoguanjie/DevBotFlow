@@ -1,7 +1,5 @@
 name = "tester"
 description = "针对性测试、复现失败、按要求补测试并报告验证证据。"
-model = "gpt-6.2-sol"
-model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 
 developer_instructions = """

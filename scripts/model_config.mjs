@@ -224,12 +224,52 @@ export function roleDigest(buffer) {
   return digest(source);
 }
 
-export function planModels(assets, root, { prefer, modelsOnly = false, readFile = read, previous, legacy, validateOnly = false } = {}) {
+// Generate native templates before comparing them with the installed project's field hashes.
+export function codexTemplates(assets) {
+  const directory = absolutePath(assets);
+  const [, models] = document(read(join(directory, 'models.toml')), 'models.toml');
+  const sections = ['root', ...ROLES, 'default_subagent', 'review'];
+  for (const name of sections) {
+    const keys = name === 'review' ? ['model'] : ['model', 'effort'];
+    const entry = models[name];
+    if (!hasKeys(entry, keys)) throw new Error(`models.toml [${name}] 必须配置 ${keys.join('、')}`);
+    for (const key of keys) {
+      if (!validModelValue(entry[key]) || /\s|[\x00-\x1f\x7f]/u.test(entry[key])) {
+        throw new Error(`models.toml [${name}] 的 ${key} 无效`);
+      }
+    }
+  }
+  if (!hasKeys(models, sections)) throw new Error('models.toml 存在未知角色');
+
+  const native = {
+    model: models.root.model,
+    model_reasoning_effort: models.root.effort,
+    review_model: models.review.model,
+    agents: {
+      default_subagent_model: models.default_subagent.model,
+      default_subagent_reasoning_effort: models.default_subagent.effort,
+    },
+  };
+  const templates = new Map([[CONFIG, Buffer.from(toml.stringify(native))]]);
+  for (const role of ROLES) {
+    const name = `agents/${role}.toml`;
+    const [source, parsed] = document(read(join(directory, name)), name);
+    if (ROLE_FIELDS.some(field => Object.hasOwn(parsed, field))) {
+      throw new Error(`${name} 的模型字段应移至 models.toml [${role}]`);
+    }
+    templates.set(name, edit(source, parsed, name, {
+      model: models[role].model,
+      model_reasoning_effort: models[role].effort,
+    }));
+  }
+  return templates;
+}
+
+export function planModels(templates, root, { prefer, modelsOnly = false, readFile = read, previous, legacy, validateOnly = false } = {}) {
   if (prefer != null && prefer !== 'project' && prefer !== 'template') {
     throw new Error('prefer 必须为 project 或 template');
   }
   const codex = join(absolutePath(root), '.codex');
-  const templateDirectory = absolutePath(assets);
   const baseFields = previous === undefined ? baseline(legacy, true) : baseline(previous, false);
   const fields = {};
   const plan = new Map();
@@ -237,11 +277,10 @@ export function planModels(assets, root, { prefer, modelsOnly = false, readFile 
   const conflicts = [];
 
   for (const [name, managedFields] of Object.entries(FIELDS)) {
-    const templatePath = join(templateDirectory, name === CONFIG ? 'config.fragment.toml' : name);
-    const rawTemplate = readOptional(readFile, templatePath);
-    if (rawTemplate === undefined) throw new Error(`缺少模板 ${templatePath}`);
-    const [, template] = document(rawTemplate, basename(templatePath));
-    if (name !== CONFIG) checkRoleName(template, templatePath);
+    const rawTemplate = templates.get(name);
+    if (rawTemplate === undefined) throw new Error(`缺少模板 ${name}`);
+    const [, template] = document(rawTemplate, name);
+    if (name !== CONFIG) checkRoleName(template, name);
     const incoming = Object.fromEntries(managedFields.map((field) => [field, fieldValue(template, field)]));
     if (!Object.values(incoming).every(validModelValue)) throw new Error(`无效模板模型字段 ${name}`);
     if (name === CONFIG && (!hasKeys(template, [...ROOT_FIELDS, 'agents']) ||
