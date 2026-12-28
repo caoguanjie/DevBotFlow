@@ -1,67 +1,83 @@
-# DevBotFlow · AI 开发助手工作流
+# DevBotFlow · AI 多智能体研发工作流
 
 ![DevBotFlow 多智能体编排工作流，主智能体按需调度代码探索、外部研究、设计检查、实施、测试和独立审查六个角色，汇总结果并验收交付](assets/devbotflow.png)
 
-**多智能体编排的 AI 研发工作流，让 AI 助手像有经验的全栈工程师一样工作。**
+**让 Codex、Claude Code 和 WorkBuddy 共用一套研发流程。** 只读调查时，AI 给出代码位置和判断依据。遇到复杂改动，先和你确认设计，再拆分开发任务。交付时，逐项说明改了什么、怎么验证、还有哪些没测。
 
-AI 写代码容易，但不会自己判断该查到哪里停、该不该先写设计、改完后要验哪些边界。DevBotFlow 把这套工程判断力装进工作流——给 AI 配一套完整的研发节奏，从接需求到交付，每一步都有规则可循。
-
-| ❌ 没有 DevBotFlow | ✅ 有 DevBotFlow |
-|---|---|
-| AI 直接改代码，不知道影响范围 | 先派只读智能体查清现状，再动手 |
-| 改完告诉你「已完成」，没有验证证据 | 逐项说明通过、失败、未验 |
-| 需求模糊时猜着做 | 复杂任务先出设计，确认后再写计划 |
-| 换一个 AI 工具，重新讲一遍背景 | 同一套规则在 Codex / Claude Code / WorkBuddy 通用 |
-
-[快速开始](#start) · [先看效果](#try) · [工作原理](#how) · [Design 检查](#design-check) · [Plan 核对](#plan-check) · [三组实测](#delivery-data) · [多客户端](#clients) · [安装目录](#installed-files) · [深入阅读](#read)
-
----
+[快速安装](#start) · [升级已有项目](#update) · [离线安装](INSTALL.md#manual) · [使用示例](#try) · [工作原理](#how) · [三组实测](#delivery-data) · [文档索引](#read)
 
 <a id="start"></a>
 
 ## 快速开始
 
-**在多个工程里使用全局命令**
-
-准备 Node.js 22.14+、Git 和维护者提供的 CLI 安装包。在安装包所在目录执行一次 `npm install -g ./devbotflow-1.1.0.tgz`。如果团队已在当前 npm 仓库发布并核实包名，也可用 `npm install -g devbotflow`。进入业务工程根目录后，按需选择命令。
+准备好 Node.js 22.14 及以上版本、npm 和 Git。**每台电脑只需安装一次命令行工具**，在任意目录执行以下命令。
 
 ```sh
-devbotflow install --client codex    # 新工程安装，可再加 --client claude
-devbotflow version                   # 查看 CLI 版本和当前工程版本
-devbotflow update --dry-run          # 已装工程预览升级
-devbotflow update                    # 升级当前工程，保留已选客户端
+npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.0/devbotflow-1.1.0.tgz
 ```
 
-安装和升级默认从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases) 获取最新正式发行包。还没发布或无法联网时，用 `devbotflow update --from "../devbotflow/dist"` 读取本地发行目录。详见[全局命令与离线用法](INSTALL.md#cli)。
+这一步只安装全局命令 `devbotflow`，不会给业务项目添加 npm 依赖。进入**目标项目根目录**，运行 `devbotflow version` 查看工具和项目各自的版本。项目已安装工作流时，直接[升级](#update)。
 
-**让 AI 帮你装**（推荐）
+### 首次接入项目
 
-> 帮我把 DevBotFlow 安装到当前项目，启用 Codex 和 Claude Code。按照安装包里的 INSTALL.md 先预演，告诉我工程路径、已有配置和将要改动的文件，保留项目自定义技能。等我确认后再应用、校验，并用相同参数预演一次。
+按使用的客户端选一行执行。想先看会改哪些文件，在命令末尾加 `--dry-run`。
 
-**直接用离线 ZIP 安装**
+| 客户端 | 在项目根目录执行 | 在客户端新会话中使用 |
+|---|---|---|
+| Codex | `devbotflow install --client codex` | `$devbotflow` |
+| Claude Code | `devbotflow install --client claude` | `/devbotflow` |
+| Codex 和 Claude Code | `devbotflow install --client codex --client claude` | 使用各自的入口，项目规则只装一份 |
+| WorkBuddy 桌面端 | `devbotflow install --client workbuddy` | [导入入口包](adapters/workbuddy/README.md)，选中项目后调用 DevBotFlow |
 
-准备 Node.js 22.14+ 和 Git，按[安装指南](INSTALL.md#manual)校验并解压发行包。进入解压后的 `devbotflow/` 目录，把 `../sample-app` 换成已存在的工程路径。以下示例同时启用 Codex 和 Claude Code。只用一端时保留对应的 `--client`，只用 WorkBuddy 时改为 `--client workbuddy`。已有旧版的工程先看下表。
+Claude Code 需要创建目录软链接的权限。使用 WorkBuddy 时，从[最新正式版](https://github.com/caoguanjie/DevBotFlow/releases/latest)下载带版本号的 ZIP，解压后导入 `devbotflow/adapters/workbuddy/devbotflow.zip`。
+
+<a id="update"></a>
+
+### 升级已有项目
+
+在要升级的项目根目录执行。想先查看版本和文件差异，可先运行 `devbotflow update --dry-run`。
 
 ```sh
-node scripts/install.mjs --target ../sample-app --client codex --client claude --dry-run
+devbotflow update
 ```
 
-核对工程路径和变更清单。**离线安装脚本只有加 `--apply` 才会写入**，省略 `--dry-run` 仍然只会预演。确认后依次执行，遇到报错就停下检查。
+工具从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases/latest) 获取最新正式版，校验发行包后只升级当前项目，沿用已选客户端。工作流发布新版后，无需重装全局命令。[离线升级与回退](#maintenance)
 
-```sh
-node scripts/install.mjs --target ../sample-app --client codex --client claude --apply
-node scripts/verify.mjs --target ../sample-app
-node scripts/install.mjs --target ../sample-app --client codex --client claude --dry-run
-```
+### 确认安装或升级成功
 
-静态校验通过、再次预演显示 `0 项变更` 后，在目标工程里开新会话。
+运行 `devbotflow verify`，看到「工程清单校验通过」后，在项目里新开会话，用上表的入口试一次只读检查。
+
+> 请用 DevBotFlow 只读检查当前项目，告诉我项目根目录、工作流版本和实际读取的入口文件。不要修改文件。
+
+核对项目路径和版本是否与 `devbotflow version` 一致。共享入口应指向 `.agents/skills/devbotflow/SKILL.md`。
+
+<details>
+<summary>离线安装、交给 AI 安装或从旧版迁移</summary>
 
 | 你的情况 | 下一步 |
 |---|---|
-| 有 `.agents/devbotflow.lock.json` 和 `.agents/skills/devbotflow/SKILL.md` | 看清单里的 `clients`，用[对应入口](#clients)开新会话，试下面的只读任务 |
-| 有旧版 `.agents/devflow.lock.json` | 保留旧清单，按[升级指南](docs/maintenance/升级诊断与恢复.md)迁移 |
-| 项目还在用 `astra-workflow` | 先读[旧项目迁移](INSTALL.md#astra)，在副本验证后再动原工程 |
-| 只看到部分文件，或提示同名技能冲突 | 先[诊断现有安装](docs/maintenance/升级诊断与恢复.md)，保留原文件 |
+| 离线使用或不想安装全局命令 | 从[正式版附件](https://github.com/caoguanjie/DevBotFlow/releases/latest)取得 `devbotflow-<版本>.zip` 和配套的 `.zip.sha256`，按[离线安装指南](INSTALL.md#manual)校验并解压。请保留两个文件的原名。 |
+| 想让 AI 帮忙安装 | 把安装包和项目路径填入[可复制的安装请求](INSTALL.md#agent)，先让它列出将要修改的文件。 |
+| 有旧版 `.agents/devflow.lock.json` | 保留旧清单，按[升级指南](docs/maintenance/升级诊断与恢复.md)迁移。 |
+| 项目还在用 `astra-workflow` | 先读[旧项目迁移](INSTALL.md#astra)，在副本中验证。 |
+| 只看到部分文件，或提示同名技能冲突 | 先[诊断现有安装](docs/maintenance/升级诊断与恢复.md)，保留原文件。 |
+
+使用离线 ZIP 时，在解压后的 `devbotflow/` 目录执行。下面以同级目录 `../sample-app` 接入 Codex 为例。**离线脚本默认只预演**，核对变更后再加 `--apply` 写入。
+
+```sh
+node scripts/install.mjs --target ../sample-app --client codex --dry-run
+```
+
+```sh
+node scripts/install.mjs --target ../sample-app --client codex --apply
+node scripts/verify.mjs --target ../sample-app
+```
+
+</details>
+
+---
+
+[Design 检查](#design-check) · [Plan 核对](#plan-check) · [多客户端协作](#clients) · [安装目录](#installed-files) · [模型选择](#models)
 
 <a id="try"></a>
 
@@ -571,27 +587,36 @@ sample-app/
 
 **团队交接**时带上项目入口、共享技能、版本清单、客户端配置和相对软链接。`.agents/.devbotflow/` 中的本机快照可能包含安装前的配置。快照、密钥和个人设置都留在本机。
 
+<a id="maintenance"></a>
+
 ## 升级和模型选择
 
 ### 升级工作流
 
-已有全局命令时，在工程根目录运行 `devbotflow update --dry-run`，核对后运行 `devbotflow update`。维护者发布新版工作流后，各工程按需升级，无需重新安装 CLI。
+全局工具和项目工作流可以使用不同版本。每个项目在 `.agents/devbotflow.lock.json` 里记录自己的版本和已选客户端。你可以先升级一个项目，其他项目继续使用原版。
 
-从已校验的新版发行包目录运行，`../sample-app` 指向原工程的副本。先预演，核对旧版本、目标版本、客户端和变更路径。
+| 想做什么 | 在项目根目录执行 |
+|---|---|
+| 查看全局工具版本 | `devbotflow --version` |
+| 查看项目路径、工作流版本和已选客户端 | `devbotflow version` |
+| 预览升级范围 | `devbotflow update --dry-run` |
+| 应用升级 | `devbotflow update` |
+| 按本地清单校验文件和链接 | `devbotflow verify` |
+| 预览撤销最近一次变更 | `devbotflow rollback --dry-run` |
+| 预览卸载当前项目的工作流 | `devbotflow uninstall --dry-run` |
+
+**离线升级或固定版本**时，把可信 ZIP 和同名 `.zip.sha256` 放在一起。例如，发行包在项目旁的 `releases/` 目录时，先预演，核对后再执行第二条命令。
 
 ```sh
-node scripts/upgrade.mjs --target ../sample-app --dry-run
+devbotflow update --from "../releases/devbotflow-1.1.0.zip" --dry-run
+devbotflow update --from "../releases/devbotflow-1.1.0.zip"
 ```
 
-核对无误后逐条应用、校验、再次预演。最后应显示 `0 项变更`。
+升级后运行 `devbotflow verify`，用同一版本再次预演应显示 `0 项变更`。使用 WorkBuddy 时，在桌面端重新导入新版入口。没有全局命令时，可以用 [ZIP 内的升级脚本](docs/maintenance/升级诊断与恢复.md#把一个工程升级到新版)。
 
-```sh
-node scripts/upgrade.mjs --target ../sample-app --apply
-node scripts/verify.mjs --target ../sample-app
-node scripts/upgrade.mjs --target ../sample-app --dry-run
-```
+回退和卸载依赖本机快照，操作前请核对[恢复条件和步骤](docs/maintenance/升级诊断与恢复.md#cli)。如果只想移除电脑上的全局命令，执行 `npm uninstall -g devbotflow`，项目里的工作流会保留。
 
-升级沿用工程已选的客户端。旧版 DevFlow 工程保留 `.agents/devflow.lock.json`，让升级命令迁移。使用 WorkBuddy 时重新导入新版入口。[查看升级与恢复步骤](docs/maintenance/升级诊断与恢复.md)
+<a id="models"></a>
 
 ### 模型选择
 

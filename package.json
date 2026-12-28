@@ -1,6 +1,6 @@
 {
   "name": "devbotflow",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "DevBotFlow 跨客户端研发工作流安装与升级工具",
   "license": "UNLICENSED",
   "bin": {"devbotflow": "scripts/devbotflow.mjs"},
