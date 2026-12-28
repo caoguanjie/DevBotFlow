@@ -48,7 +48,9 @@ export function inventory(){
       for(const name of fs.readdirSync(file).sort()) add(key+'/'+name)
     } else {
       if(!stat.isFile()) throw Error('包内不能含链接 '+key)
-      files.set(key,{data:fs.readFileSync(file),executable:!!(stat.mode&0o111)})
+      // Windows 的 stat 不报告 POSIX 执行位，跨平台发行时按 npm 入口还原该属性。
+      const executable=!!(stat.mode&0o111)||process.platform==='win32'&&key==='scripts/devbotflow.mjs'
+      files.set(key,{data:fs.readFileSync(file),executable})
     }
   }
   for(const key of roots) add(key)

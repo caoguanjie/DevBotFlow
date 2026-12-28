@@ -2,11 +2,47 @@
 
 安装完成后，在项目里开一个新会话，让智能体说出工程根、工作流版本和实际入口。能读对这三项，就可以从[第一次只读调查](README.md#try)开始。
 
-[交给智能体安装](#agent) · [自己用命令安装](#manual) · [验证客户端入口](#verify) · [增选客户端](#add) · [从 Astra 迁移](#astra)
+[全局命令](#cli) · [交给智能体安装](#agent) · [自己用命令安装](#manual) · [验证客户端入口](#verify) · [增选客户端](#add) · [从 Astra 迁移](#astra)
+
+两种安装方式都需要 Node.js 22.14+ 和 Git。经常维护多个项目时可选全局命令，只使用离线 ZIP 时可以直接跳到[手动安装](#manual)。
 
 已安装旧版且项目内存在 `.agents/devflow.lock.json` 时，请按[升级指南](docs/maintenance/升级诊断与恢复.md)迁移。
 
-准备好可信的 `devbotflow-<版本>.zip` 和同版 `.zip.sha256`，以及 Node.js 22.14+ 和 Git 命令行。安装过程可离线完成，无需 `npm install`。项目可以是还没有 Git 仓库的空目录。
+<a id="cli"></a>
+
+## 安装一次全局命令
+
+在维护者提供的可信 `.tgz` 所在目录运行下列命令，文件名按实际版本替换。npm 将命令装到本机全局工具目录。业务项目无需新增 npm 依赖，也无需调整客户端全局设置。
+
+```sh
+npm install -g ./devbotflow-1.1.0.tgz
+devbotflow --version
+```
+
+进入要操作的工程根目录，或加 `--target "工程路径"`。命令不会向上查找工程，也不会批量更新相邻工程。新项目可以是没有 Git 仓库的空目录。目标磁盘需要支持硬链接，Claude Code 还需要目录符号链接权限。
+
+```sh
+devbotflow install --client codex --client claude --dry-run
+devbotflow install --client codex --client claude
+devbotflow version
+devbotflow verify
+```
+
+可重复指定 `--client` 选择 `codex`、`claude`、`workbuddy`，省略时新装公共内容。WorkBuddy 还要从发行 ZIP 解压并手动导入 `devbotflow/adapters/workbuddy/devbotflow.zip`。已安装工程直接用 `devbotflow update`，无需重装。安装、升级、卸载默认会写入，预览时加 `--dry-run`。
+
+默认使用维护仓的 GitHub 最新正式发行版。也可用 `--from` 选择可信 ZIP 或包含多个版本的目录。目录按三段版本号选最高版本，必须同时提供同名 `.zip.sha256`。工具会执行校验过的发行包内的安装或升级脚本，请先确认来源可靠。
+
+```sh
+devbotflow install --client codex --from "../devbotflow/dist"
+devbotflow update --from "../devbotflow/dist" --dry-run
+devbotflow update --from "../devbotflow/dist"
+```
+
+使用 `devbotflow --help` 查看参数。要从工程移除工作流，先看[卸载和回退条件](docs/maintenance/升级诊断与恢复.md#cli)。要移除这台电脑的全局命令，运行 `npm uninstall -g devbotflow`，各工程的工作流仍保留。
+
+## 直接使用离线 ZIP
+
+准备好可信的 `devbotflow-<版本>.zip` 和同版 `.zip.sha256`。以下安装过程可离线完成，无需 `npm install`。
 
 <a id="agent"></a>
 

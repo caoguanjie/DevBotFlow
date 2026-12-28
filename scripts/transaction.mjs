@@ -125,7 +125,7 @@ function point(root,id) {
   fs.renameSync(tmp,safe(root,current))
 }
 const reverse=rows=>[...rows].reverse().map(({key,before,after})=>({key,before:after,after:before}))
-function assertIdle(root) {
+export function assertIdle(root) {
   if(pending(root)) throw Error('存在运行中或未完成的操作，请核查 '+safe(root,active)+'，中断后用 rollback --recover')
   if(stat(safe(root,oldActive))) throw Error('请先用旧版工具处理未完成的 DevFlow 操作 '+safe(root,oldActive))
 }
@@ -237,6 +237,66 @@ export class Batch {
     const id=randomUUID()
     execute(this.root,{id,kind:this.kind,prev:this.prev,next:id,schemaVersion:1,rows},verify,this.beforeRetire)
   }
+}
+
+function installKeys({files,links,configFields}){
+  const keys=new Set([lockFile,...Object.keys(files),...Object.keys(links),'skills-lock.json'])
+  for(const key of ['AGENTS.md','CLAUDE.md'])if(configFields[key])keys.add(key)
+  if(configFields['CLAUDE.md'])keys.add('.claude/settings.json')
+  if(configFields.models)keys.add('.codex/config.toml')
+  for(const name of Object.keys(configFields.codexRoles??{}))keys.add('.codex/agents/'+name)
+  return keys
+}
+
+// 仅凭本机完整的安装历史恢复原件。逐项核对每一版中间状态，最后只写一笔可回退事务。
+export function uninstall(root,{apply}){
+  const batch=new Batch(root,'uninstall')
+  const raw=batch.read(lockFile)
+  if(!raw||batch.get(oldLockFile))throw Error('请先核对 DevBotFlow 工程清单 '+lockFile)
+  const state=JSON.parse(raw)
+  if(state.schemaVersion!==1||state.entryProtocol!==1||state.ownershipSha256!==ownership(state))
+    throw Error('工程清单不兼容或已被改写')
+  const seen=new Set(),original=new Map()
+  let id=batch.prev
+  while(true){
+    if(seen.has(id))throw Error('本机快照链循环，请核对备份')
+    seen.add(id)
+    const record=load(root,id)
+    if(record.next!==id)throw Error('本机快照索引不一致 '+id)
+    id=record.prev
+    // 链接修复可能同时创建项目自己的链接，只按安装时的记录移除受管链接。
+    if(record.kind==='links')continue
+    const lock=record.rows.find(r=>r.key===lockFile)
+    if(!['install','upgrade'].includes(record.kind)||lock?.after?.kind!=='file'||record.rows.some(r=>r.key===oldLockFile))
+      throw Error('缺少完整的 DevBotFlow 首次安装记录，请核对工程备份')
+    const registered=installKeys(JSON.parse(bytes(lock.after)))
+    for(const {key,before,after} of record.rows.toReversed()){
+      const expected=original.has(key)?original.get(key):batch.get(key)
+      if(!equal(expected,after))throw Error('与安装快照不符，保留当前内容 '+key)
+      if(before!==null&&!['file','link','dir'].includes(before?.kind))throw Error('安装快照不完整 '+key)
+      if(after&&after.kind!=='dir'&&!registered.has(key))
+        throw Error('快照包含清单未登记的文件 '+key)
+      // 按首次写入的逆序排列，先移除子项再检查目录。
+      original.delete(key)
+      original.set(key,before)
+    }
+    if(record.kind==='install'&&lock.before===null)break
+  }
+  // 接管第三方方法时，原有且未改动的文件不在快照中，卸载同样不碰。
+  const prior=original.get('skills-lock.json'),adopted=prior?JSON.parse(bytes(prior)).skills:{}
+  for(const key of Object.keys(state.files)){
+    if(!original.has(key)&&!(key.startsWith('.agents/skills/')&&Object.hasOwn(adopted,key.split('/')[2])))
+      throw Error('安装快照不完整 '+key)
+  }
+  for(const [key,value] of original){
+    if(value===null&&batch.get(key)?.kind==='dir'&&
+      fs.readdirSync(safe(root,key)).some(name=>batch.next.get(key+'/'+name)!==null))continue
+    batch.set(key,value)
+  }
+  console.log('卸载工程',root,'版本',state.version)
+  batch.show()
+  if(apply)batch.apply()
+  else console.log('仅预演，未写入工程')
 }
 
 export function rollback(root,{apply,recover},verify) {

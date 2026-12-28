@@ -1,5 +1,10 @@
 # 版本记录
 
+## 1.1.0
+
+- 增加[全局命令](INSTALL.md#cli)。在工程目录执行 `devbotflow update` 可从 GitHub 最新正式版或本地发行包升级，沿用项目已选客户端和受管文件保护。
+- 支持安装、查看版本、本地校验、回退和按完整本机快照卸载。原有离线脚本的默认预演行为保持不变。
+
 ## 1.0.9
 
 - Codex 的主会话、六个角色、默认子智能体和 `/review` 统一从 [models.toml](adapters/codex/models.toml) 读取配置。已有工程可通过 `--models-only` 单独同步。

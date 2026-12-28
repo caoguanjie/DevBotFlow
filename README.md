@@ -21,11 +21,24 @@ AI 写代码容易，但不会自己判断该查到哪里停、该不该先写�
 
 ## 快速开始
 
+**在多个工程里使用全局命令**
+
+准备 Node.js 22.14+、Git 和维护者提供的 CLI 安装包。在安装包所在目录执行一次 `npm install -g ./devbotflow-1.1.0.tgz`。如果团队已在当前 npm 仓库发布并核实包名，也可用 `npm install -g devbotflow`。进入业务工程根目录后，按需选择命令。
+
+```sh
+devbotflow install --client codex    # 新工程安装，可再加 --client claude
+devbotflow version                   # 查看 CLI 版本和当前工程版本
+devbotflow update --dry-run          # 已装工程预览升级
+devbotflow update                    # 升级当前工程，保留已选客户端
+```
+
+安装和升级默认从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases) 获取最新正式发行包。还没发布或无法联网时，用 `devbotflow update --from "../devbotflow/dist"` 读取本地发行目录。详见[全局命令与离线用法](INSTALL.md#cli)。
+
 **让 AI 帮你装**（推荐）
 
 > 帮我把 DevBotFlow 安装到当前项目，启用 Codex 和 Claude Code。按照安装包里的 INSTALL.md 先预演，告诉我工程路径、已有配置和将要改动的文件，保留项目自定义技能。等我确认后再应用、校验，并用相同参数预演一次。
 
-**自己动手装**
+**直接用离线 ZIP 安装**
 
 准备 Node.js 22.14+ 和 Git，按[安装指南](INSTALL.md#manual)校验并解压发行包。进入解压后的 `devbotflow/` 目录，把 `../sample-app` 换成已存在的工程路径。以下示例同时启用 Codex 和 Claude Code。只用一端时保留对应的 `--client`，只用 WorkBuddy 时改为 `--client workbuddy`。已有旧版的工程先看下表。
 
@@ -33,7 +46,7 @@ AI 写代码容易，但不会自己判断该查到哪里停、该不该先写�
 node scripts/install.mjs --target ../sample-app --client codex --client claude --dry-run
 ```
 
-核对工程路径和变更清单。**只有 `--apply` 会写入**，省略 `--dry-run` 仍然只会预演。确认后依次执行，遇到报错就停下检查。
+核对工程路径和变更清单。**离线安装脚本只有加 `--apply` 才会写入**，省略 `--dry-run` 仍然只会预演。确认后依次执行，遇到报错就停下检查。
 
 ```sh
 node scripts/install.mjs --target ../sample-app --client codex --client claude --apply
@@ -561,6 +574,8 @@ sample-app/
 ## 升级和模型选择
 
 ### 升级工作流
+
+已有全局命令时，在工程根目录运行 `devbotflow update --dry-run`，核对后运行 `devbotflow update`。维护者发布新版工作流后，各工程按需升级，无需重新安装 CLI。
 
 从已校验的新版发行包目录运行，`../sample-app` 指向原工程的副本。先预演，核对旧版本、目标版本、客户端和变更路径。
 

@@ -1,8 +1,15 @@
 {
   "name": "devbotflow",
-  "version": "1.0.9",
-  "description": "跨客户端通用研发工作流与离线安装工具",
-  "private": true,
+  "version": "1.1.0",
+  "description": "DevBotFlow 跨客户端研发工作流安装与升级工具",
+  "license": "UNLICENSED",
+  "bin": {"devbotflow": "scripts/devbotflow.mjs"},
+  "files": [
+    "NOTICE.md", "vendor", "adapters/codex/legacy.json", "skills/devbotflow/scripts/links.mjs",
+    "scripts/devbotflow.mjs", "scripts/channel.mjs", "scripts/bundle.mjs", "scripts/release.mjs",
+    "scripts/project.mjs", "scripts/entries.mjs", "scripts/legacy.mjs", "scripts/model_config.mjs",
+    "scripts/transaction.mjs", "scripts/windows.mjs"
+  ],
   "type": "module",
   "engines": {"node": ">=22.14.0"},
   "scripts": {
