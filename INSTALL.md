@@ -12,12 +12,14 @@
 
 ## 安装一次全局命令
 
-在维护者提供的可信 `.tgz` 所在目录运行下列命令，文件名按实际版本替换。npm 将命令装到本机全局工具目录。业务项目无需新增 npm 依赖，也无需调整客户端全局设置。
+首次安装可直接从 [GitHub 正式版](https://github.com/caoguanjie/DevBotFlow/releases/tag/v1.1.1) 获取命令行工具。npm 将它装到本机全局工具目录。业务项目无需新增 npm 依赖，也无需调整客户端全局设置。
 
 ```sh
-npm install -g ./devbotflow-1.1.0.tgz
+npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.1/devbotflow-1.1.1.tgz
 devbotflow --version
 ```
+
+已有可信的本地安装包时，可在文件所在目录执行 `npm install -g ./devbotflow-1.1.1.tgz`。已装 1.1.0 命令行工具的电脑可跳过全局安装。首次接入的工程仍需运行下方的 `install` 命令，已接入的工程用 `devbotflow update` 升级。
 
 进入要操作的工程根目录，或加 `--target "工程路径"`。命令不会向上查找工程，也不会批量更新相邻工程。新项目可以是没有 Git 仓库的空目录。目标磁盘需要支持硬链接，Claude Code 还需要目录符号链接权限。
 
@@ -74,13 +76,13 @@ devbotflow update --from "../devbotflow/dist"
 
 ### 1. 校验并解压
 
-以下示例用 1.0.7。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
+以下示例用 1.1.1。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
 
 | 终端 | 命令 | 正常结果 |
 |---|---|---|
-| macOS | `shasum -a 256 -c devbotflow-1.0.7.zip.sha256` | 文件名后显示 `OK` |
-| Linux | `sha256sum -c devbotflow-1.0.7.zip.sha256` | 提示校验成功 |
-| Windows PowerShell | `Get-FileHash .\devbotflow-1.0.7.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
+| macOS | `shasum -a 256 -c devbotflow-1.1.1.zip.sha256` | 文件名后显示 `OK` |
+| Linux | `sha256sum -c devbotflow-1.1.1.zip.sha256` | 提示校验成功 |
+| Windows PowerShell | `Get-FileHash .\devbotflow-1.1.1.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
 
 摘要不符就停止，重新取得配套文件。将 ZIP 解压到一个新的空目录，保留内部文件名和目录结构。进入能直接看到 `INSTALL.md`、`manifest.json` 和 `scripts/` 的 `devbotflow/` 目录。
 
