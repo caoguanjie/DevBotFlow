@@ -32,7 +32,7 @@ devbotflow/
 
 ## 维护工作流
 
-- [共享入口](../skills/devbotflow/SKILL.md)记录主智能体的判断顺序。进一步查[工作阶段和方法](../skills/devbotflow/references/workflow.md)、[角色调度](../skills/devbotflow/references/orchestration.md)、[分工交接](../skills/devbotflow/references/delegation.md)和[验收要求](../skills/devbotflow/references/verification.md)。
+- [共享入口](../skills/devbotflow/SKILL.md)记录主智能体的判断顺序。进一步查[工作阶段和方法](../skills/devbotflow/references/workflow.md)、[角色调度](../skills/devbotflow/references/orchestration.md)、[分工交接](../skills/devbotflow/references/delegation.md)、[代码审查](../skills/devbotflow/references/review.md)和[验收要求](../skills/devbotflow/references/verification.md)。
 - 客户端差异分别记录在 [Codex](../adapters/codex/README.md)、[Claude Code](../adapters/claude/README.md) 和 [WorkBuddy 桌面端](../adapters/workbuddy/README.md)。
 - 更新依赖看[上游更新与补丁](maintenance/上游更新与补丁.md)、[来源清单](../sources.lock)和[许可](../NOTICE.md)。各版变化见[变更记录](../CHANGELOG.md)。
 

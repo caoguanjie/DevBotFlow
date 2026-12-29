@@ -137,7 +137,27 @@
 -made. Specify the model
 -explicitly; an omitted model inherits the session's, which may not be the
 -most capable. This is the one fresh context the whole run buys. Do not
-+made. This is the one fresh context the whole run buys. Do not
++made. This is the whole-branch review. Do not
  skip it, and do not replace it with your own read of the diff.
 
  **Without a subagent tool:** read code-reviewer.md and perform that review
+@@ -299,14 +295,14 @@
+   conflict, not a note that you declined a polish suggestion.
+
+ Fix the Critical and Important findings yourself — you are the
+-implementer here — in ONE pass. Each fix is verified by TDD, not by a
+-second reviewer: write the test that reproduces the finding, watch it
++implementer here — in ONE pass. For each fix, follow TDD. Write the
++test that reproduces the finding, watch it
+ fail, make it pass, then run the whole suite. Record each in the ledger as
+ `Final: fixed <finding> — <test name> RED→GREEN, suite <N>/<N>`. A fix
+ without a test that failed first is not verified; a suite that is not
+-green after the pass means the pass is not over. Do not dispatch a
+-re-review: it would re-read a diff whose covering tests already answer
+-"addressed" and whose suite run already answers "broke nothing".
++green after the pass means the pass is not over. Decide whether a scoped
++re-review is required under `独立审查` in the project's
++`.agents/skills/devbotflow/references/verification.md`.
+
+ A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
+ <why the code stands> — <cost if wrong>` — and reaches your human partner

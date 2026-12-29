@@ -13,14 +13,20 @@ DevBotFlow 统一分流并组织工作。具体分析方法、反例、模板、
 | 存在真正独立的并行工作 | `dispatching-parallel-agents` | 明确分工边界、文件归属、共享接口、依赖和合并检查。由一个主智能体派发 |
 | 复杂故障 | `systematic-debugging` | 复现、证据、根因、最小修复和回归验证 |
 | 行为变更与关键逻辑 | `test-driven-development` | 先证明用例能失败，再实现、验证、整理。保护已有成果。已存在的实现保留，在隔离基线或安全复现上补足失败证据，准确说明验证顺序 |
-| 独立审查 | `requesting-code-review` | 以任务范围、真实基线和实际差异为准。未提交改动提供工作区差异、涉及的新文件及验证记录，不能仅用最近提交代替 |
-| 收到审查意见 | `receiving-code-review` | 逐项核实、修复、说明不采纳依据，复审受影响部分 |
+| 代码审查（含独审） | `requesting-code-review` | 先按[代码审查](#代码审查)确定执行方式，再交回有证据的结论与未覆盖事项 |
+| 收到审查意见 | `receiving-code-review` | 逐项核实、修复、说明不采纳依据，复验受影响部分 |
 | 核实完成声明 | `verification-before-completion` | 实际证据和覆盖范围，区分通过、失败、跳过和未测 |
 | 明确需要隔离工作树 | `using-git-worktrees` | 已授权的工作区和正确基线，隔离不足时优先保护现有工作 |
 | 用户要求处理分支或交付代码 | `finishing-a-development-branch` | 仅执行已授权的提交、合并或推送。未提交及未跟踪原件保护继续适用 |
 | 用户明确要求完整 Superpowers | `using-superpowers` | 只启动一次完整流程，遵循用户的审批要求，按现有阶段审批和授权交接 |
-| 用户明确选用完整计划执行器 | `executing-plans` 或 `subagent-driven-development` | 二选一。按原流程保留任务记录、逐项或整体审查，由 DevBotFlow 提供统一角色、容量和授权管理 |
+| 用户明确选用完整计划执行器 | `executing-plans` 或 `subagent-driven-development` | 二选一。按原流程保留任务记录、逐项或[整体审查](#代码审查)，由 DevBotFlow 提供统一角色、容量和授权管理 |
 | 专门编写或排查 Skill | `writing-skills`、`diagnosing-superpowers` | 仅在指定范围内验证。读取会话、公开问题、提交或外发均需相应授权 |
+
+## 代码审查
+
+用户要求代码审查、实施后安排自查或独审时，主智能体先读取[公共审查规则](review.md)，按[入口第八节](../SKILL.md#八验收与独立审查)判定是否必须独审。直接执行和委派都使用这份规则。收回结果后按[验收要求](verification.md#独立审查)核实和处置。
+
+完整执行器在原有最终审查步骤应用同一规则，沿用该次审查的基线、差异、计划中的 `Review Focus` 和已有证据。保留逐任务审查和定向复审，不额外启动一轮整体审查。
 
 ## 从设计到验收
 

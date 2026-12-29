@@ -2,7 +2,8 @@
 
 ## 1.1.1（未发布）
 
-- [快速开始](README.md#start)提供从 GitHub 安装命令行工具的单行命令，分开说明首次接入、项目升级和客户端验证，补充[离线升级与回退](README.md#maintenance)示例。工作流和命令行为保持不变。
+- [快速开始](README.md#start)提供从 GitHub 安装命令行工具的单行命令，分开说明首次接入、项目升级和客户端验证，补充[离线升级与回退](README.md#maintenance)示例。
+- 工作流和 Reviewer 共用[代码审查规则](skills/devbotflow/references/review.md)，按工程安装的模板审查，区分已确认缺陷、潜在风险、未知事项和产品建议。
 
 ## 1.1.0
 

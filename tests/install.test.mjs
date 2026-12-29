@@ -32,6 +32,21 @@ for(const client of ['','codex','claude','workbuddy']) test('独立安装和移�
   assert.deepEqual(state.clients,client?[client]:[])
   assert.equal(state.entryProtocol,1)
   assert.equal(Object.keys(state.files).filter(f=>f.endsWith('/SKILL.md')).length,22)
+  const review=read(moved,'.agents/skills/devbotflow/references/review.md')
+  for(const file of ['requesting-code-review/SKILL.md','requesting-code-review/code-reviewer.md','ponytail/SKILL.md']){
+    const key='.agents/skills/'+file
+    assert.ok(review.includes(key),key)
+    assert.ok(state.files[key]&&has(moved,key),key)
+  }
+  const plans=read(moved,'.agents/skills/executing-plans/SKILL.md')
+  assert.doesNotMatch(plans,/Do not dispatch a\s+re-review|not by a\s+second reviewer/i)
+  assert.match(plans,/watch it\s+fail, make it pass, then run the whole suite/)
+  const criteria='.agents/skills/devbotflow/references/verification.md'
+  assert.ok(plans.includes(criteria))
+  const verification=read(moved,criteria).split('## 独立审查\n')[1].split('\n## ')[0]
+  assert.match(verification,/高风险.*明确要求复审.*复用.*未覆盖.*独立补审/)
+  assert.match(verification,/其余修复.*验证充分.*无需复审/)
+  assert.match(read(moved,'.agents/skills/subagent-driven-development/references/final-review.md'),/exactly one scoped re-review/)
   assert.equal(has(moved,'.git'),false)
   assert.equal(has(moved,'.codex'),client==='codex')
   assert.equal(has(moved,'.claude'),client==='claude')

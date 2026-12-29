@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const skill = fileURLToPath(new URL('../skills/devbotflow/', import.meta.url))
 const entry = 'SKILL.md'
-const references = ['delegation', 'orchestration', 'verification', 'workflow']
+const references = ['delegation', 'orchestration', 'review', 'verification', 'workflow']
 const roles = ['builder-checker', 'explorer', 'researcher', 'reviewer', 'tester', 'worker']
 const referencePath = name => `references/${name}.md`
 const rolePath = name => `roles/${name}.md`
@@ -30,7 +30,7 @@ test('通用运行文档保持跨端，不带旧路径、私有模型或调用�
   }
 })
 
-test('四份参考和六份角色说明可从入口到达，所有文档内相对链接有效', () => {
+test('所有参考和六份角色说明可从入口到达，文档内相对链接有效', () => {
   for (const [directory, names] of [['references', references], ['roles', roles]]) {
     const files = readdirSync(join(skill, directory)).filter(name => name.endsWith('.md')).sort()
     assert.deepEqual(files, names.map(name => `${name}.md`))
@@ -85,6 +85,24 @@ test('独立角色区分设计检查和实现审查，缺少独立能力保持�
   assert.match(read(referencePath('orchestration')), /独立会话[\s\S]*待审/)
 })
 
+test('工作流与 Reviewer 共用代码审查规则，通用代理也收到同一入口', () => {
+  const workflow = read(referencePath('workflow'))
+  const role = read(rolePath('reviewer'))
+  const review = read(referencePath('review'))
+  assert.ok(read(entry).includes('(references/workflow.md#代码审查)'))
+  assert.ok(workflow.includes('(review.md)'))
+  assert.match(workflow, /完整执行器.*最终审查/)
+  assert.ok(role.includes('(../references/review.md)'))
+  assert.ok(read(referencePath('delegation')).includes('.agents/skills/devbotflow/references/review.md'))
+  assert.ok(read(referencePath('verification')).includes('(review.md#完成条件)'))
+  assert.match(role, /不递归派发/)
+  assert.doesNotMatch(role, /requesting-code-review|## 问题判定/)
+  for (const term of ['反向核实', '已确认缺陷', '潜在风险', '未知事项', '产品建议']) {
+    assert.ok(review.includes(term), term)
+  }
+  assert.match(review, /自查.*不能代替独立审查/)
+})
+
 test('角色说明包括输入、权限、输出和完成条件，探索按实际能力复用与回退', () => {
   for (const name of roles) {
     const body = read(rolePath(name))
@@ -125,8 +143,8 @@ test('上游用项目内同一套方法，完整执行器与验收证据均有�
     'ponytail-gain', 'ponytail-help',
   ]) assert.ok(body.includes(`\`${method}\``), method)
   assert.match(body, /批准计划.*不会自动启动 SDD/)
-  for (const name of ['worker', 'reviewer']) {
-    assert.match(read(rolePath(name)), /\.agents\/skills\/ponytail\/SKILL\.md.*Full/)
+  for (const file of [rolePath('worker'), referencePath('review')]) {
+    assert.match(read(file), /\.agents\/skills\/ponytail\/SKILL\.md.*Full/)
   }
   const verification = read(referencePath('verification'))
   assert.match(verification, /真实环境/)
