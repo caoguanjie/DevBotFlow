@@ -13,7 +13,7 @@ import {inspectLegacy,transfer} from '../scripts/legacy.mjs'
 
 const installedVersion=JSON.parse(fs.readFileSync(path.join(pkg,'package.json'))).version
 const newerVersion=installedVersion.replace(/\d+$/,n=>String(Number(n)+1))
-const lock='.agents/devbotflow.lock.json'
+const lock='.devbotflow/devbotflow.lock.json'
 const read=(r,k)=>fs.readFileSync(path.join(r,k),'utf8')
 const json=(r,k)=>JSON.parse(read(r,k))
 const write=(r,k,content)=>{

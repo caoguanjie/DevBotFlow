@@ -6,16 +6,18 @@
 
 [快速安装](#start) · [升级已有项目](#update) · [使用示例](#try) · [工作流程](#workflow) · [Reviewer 代码审查](#reviewer) · [变更记录](CHANGELOG.md) · [文档索引](#read)
 
+**1.1.2 更新**　长任务中断后，主智能体先核实做到哪一步，再补齐遗漏的检查。查看[恢复流程图和商品同步示例](CHANGELOG.md#v112)。Codex、Claude Code 可[按项目启用压缩提示](INSTALL.md#压缩后恢复)。
+
 **1.1.1 更新**　工作流和 Reviewer 共用[同一份审查规则](skills/devbotflow/references/review.md)。看看[一条发现如何被确认或排除](#review-evidence)，以及[修复后何时需要复审](#re-review)。
 
 <a id="start"></a>
 
 ## 快速开始
 
-准备好 Node.js 22.14 及以上版本、npm 和 Git。**每台电脑只需安装一次命令行工具**，在任意目录执行以下命令。
+准备好 Node.js 22.14 及以上版本、npm 和 Git。首次安装或从旧版升级时，先用下面的命令安装 1.1.2 命令行工具。
 
 ```sh
-npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.1/devbotflow-1.1.1.tgz
+npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.2/devbotflow-1.1.2.tgz
 ```
 
 这一步只安装全局命令 `devbotflow`，不会给业务项目添加 npm 依赖。进入**目标项目根目录**，运行 `devbotflow version` 查看工具和项目各自的版本。项目已安装工作流时，直接[升级](#update)。
@@ -43,7 +45,7 @@ Claude Code 需要创建目录软链接的权限。使用 WorkBuddy 时，从[�
 devbotflow update
 ```
 
-工具从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases/latest) 获取最新正式版，校验发行包后只升级当前项目，沿用已选客户端。装过 1.1.0 命令行工具的同事可以直接升级项目。[离线安装](INSTALL.md#manual) · [指定版本与回退](#maintenance)
+工具从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases/latest) 获取最新正式版，校验发行包后只升级当前项目，沿用已选客户端。升级到 1.1.2 时会把清单和快照[迁到工程根目录](docs/maintenance/升级诊断与恢复.md#快照目录迁移)下的 `.devbotflow/`。旧版命令行工具无法识别新清单，迁移后请使用新版工具或同版 ZIP 中的脚本。[离线安装](INSTALL.md#manual) · [指定版本与回退](#maintenance)
 
 ### 确认安装或升级成功
 
@@ -60,7 +62,7 @@ devbotflow update
 |---|---|
 | 离线使用或不想安装全局命令 | 从[正式版附件](https://github.com/caoguanjie/DevBotFlow/releases/latest)取得 `devbotflow-<版本>.zip` 和配套的 `.zip.sha256`，按[离线安装指南](INSTALL.md#manual)校验并解压。请保留两个文件的原名。 |
 | 想让 AI 帮忙安装 | 把安装包和项目路径填入[可复制的安装请求](INSTALL.md#agent)，先让它列出将要修改的文件。 |
-| 有旧版 `.agents/devflow.lock.json` | 保留旧清单，按[升级指南](docs/maintenance/升级诊断与恢复.md)迁移。 |
+| 有旧版 `.agents/devbotflow.lock.json` 或 `.agents/devflow.lock.json` | 保留旧清单，按[升级指南](docs/maintenance/升级诊断与恢复.md)迁移。 |
 | 项目还在用 `astra-workflow` | 先读[旧项目迁移](INSTALL.md#astra)，在副本中验证。 |
 | 只看到部分文件，或提示同名技能冲突 | 先[诊断现有安装](docs/maintenance/升级诊断与恢复.md)，保留原文件。 |
 
@@ -714,13 +716,13 @@ DevBotFlow 先让主智能体对照原始讨论，检查**已经确认的内容�
 sample-app/
 ├── AGENTS.md                               项目要求和 DevBotFlow 入口
 ├── CLAUDE.md                               通过 @AGENTS.md 引入项目要求
-├── .agents/                                两端共享的技能、清单和本机记录
-│   ├── devbotflow.lock.json                版本、已选客户端、受管文件和链接
-│   ├── .devbotflow/                        本机安装与回退记录
-│   │   ├── .gitignore                      忽略本目录中的本机记录
-│   │   ├── current                         当前快照的编号
-│   │   └── <snapshot-id>.json              安装快照，编号由安装器生成
-│   └── skills/                             共享技能，工作流入口在 devbotflow/SKILL.md
+├── .devbotflow/                            共享清单和本机记录
+│   ├── devbotflow.lock.json                版本、已选客户端、受管文件和链接，随工程提交
+│   ├── .gitignore                          只放行清单，忽略本机记录
+│   ├── current                             当前快照的编号
+│   ├── <snapshot-id>.json                  安装器快照
+│   └── <session_id>/progress.md            按需记录会话进度
+├── .agents/skills/                         共享技能，工作流入口在 devbotflow/SKILL.md
 ├── .codex/                                 Codex
 │   ├── config.toml                         主会话、默认子智能体和审查模型配置
 │   └── agents/                             6 个角色的模型、权限和职责入口
@@ -749,13 +751,13 @@ sample-app/
 
 | 安装选择 | 与上面双端联装的差异 |
 |---|---|
-| 只装 Codex | 保留 `AGENTS.md`、`.agents/` 和 `.codex/`。不生成 `CLAUDE.md`、`.claude/` 和 `.agents/skills/devbotflow/adapters/claude.md`。 |
-| 只装 Claude Code | 保留 `AGENTS.md`、`CLAUDE.md`、`.agents/` 和 `.claude/`。不生成 `.codex/`、`.agents/skills/devbotflow/adapters/codex.md`，另外 21 个技能也不生成 `agents/openai.yaml`。 |
+| 只装 Codex | 保留 `AGENTS.md`、`.devbotflow/`、`.agents/` 和 `.codex/`。不生成 `CLAUDE.md`、`.claude/` 和 `.agents/skills/devbotflow/adapters/claude.md`。 |
+| 只装 Claude Code | 保留 `AGENTS.md`、`CLAUDE.md`、`.devbotflow/`、`.agents/` 和 `.claude/`。不生成 `.codex/`、`.agents/skills/devbotflow/adapters/codex.md`，另外 21 个技能也不生成 `agents/openai.yaml`。 |
 | 两端再加 WorkBuddy | 共享目录里多一份 `.agents/skills/devbotflow/adapters/workbuddy.md`，清单加入 `workbuddy`。桌面端另行导入发行包中的 `adapters/workbuddy/devbotflow.zip`。 |
 
 以上均为空目录首次安装的结果。已有工程请以[安装预演](INSTALL.md#manual)列出的差异为准。
 
-**团队交接**时带上项目入口、共享技能、版本清单、客户端配置和相对软链接。`.agents/.devbotflow/` 中的本机快照可能包含安装前的配置。快照、密钥和个人设置都留在本机。
+**团队交接**时带上项目入口、共享技能、版本清单、客户端配置和相对软链接。`.devbotflow/` 中的本机快照可能包含安装前的配置。快照、会话进度、密钥和个人设置都留在本机。模板随共享技能安装，安装器不会自动创建会话或填写进度。
 
 <a id="maintenance"></a>
 
@@ -763,7 +765,7 @@ sample-app/
 
 ### 升级工作流
 
-全局工具和项目工作流可以使用不同版本。每个项目在 `.agents/devbotflow.lock.json` 里记录自己的版本和已选客户端。你可以先升级一个项目，其他项目继续使用原版。
+1.1.2 命令行工具可以管理新旧两种清单。新版项目在 `.devbotflow/devbotflow.lock.json` 里记录自己的版本和已选客户端。你可以先升级一个项目，其他项目继续使用原版。
 
 | 想做什么 | 在项目根目录执行 |
 |---|---|
@@ -778,8 +780,8 @@ sample-app/
 **离线升级或固定版本**时，把可信 ZIP 和同名 `.zip.sha256` 放在一起。例如，发行包在项目旁的 `releases/` 目录时，先预演，核对后再执行第二条命令。
 
 ```sh
-devbotflow update --from "../releases/devbotflow-1.1.1.zip" --dry-run
-devbotflow update --from "../releases/devbotflow-1.1.1.zip"
+devbotflow update --from "../releases/devbotflow-1.1.2.zip" --dry-run
+devbotflow update --from "../releases/devbotflow-1.1.2.zip"
 ```
 
 升级后运行 `devbotflow verify`，用同一版本再次预演应显示 `0 项变更`。使用 WorkBuddy 时，在桌面端重新导入新版入口。没有全局命令时，可以用 [ZIP 内的升级脚本](docs/maintenance/升级诊断与恢复.md#把一个工程升级到新版)。

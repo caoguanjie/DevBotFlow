@@ -10,7 +10,7 @@ const tmp=t=>{
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
   return dir
 }
-const lock='.agents/devbotflow.lock.json'
+const lock='.devbotflow/devbotflow.lock.json'
 const read=(r,p)=>fs.readFileSync(path.join(r,p),'utf8')
 const has=(r,p)=>fs.existsSync(path.join(r,p))
 function run(dir, cmd, ...args) {
@@ -29,6 +29,7 @@ for(const client of ['','codex','claude','workbuddy']) test('独立安装和移�
   run(dir,'install',...args,'--apply')
   fs.renameSync(dir,moved)
   const state=JSON.parse(read(moved,lock))
+  assert.equal(has(moved,'.agents/devbotflow.lock.json'),false)
   assert.deepEqual(state.clients,client?[client]:[])
   assert.equal(state.entryProtocol,1)
   assert.equal(Object.keys(state.files).filter(f=>f.endsWith('/SKILL.md')).length,22)
@@ -61,6 +62,24 @@ for(const client of ['','codex','claude','workbuddy']) test('独立安装和移�
   run(moved,'rollback','--apply')
   assert.equal(has(moved,lock),false)
   assert.equal(has(moved,'AGENTS.md'),false)
+})
+test('共享清单可提交，本机记录被忽略，新旧清单并存不覆盖',t=>{
+  const dir=tmp(t)
+  const git=(...args)=>spawnSync('git',args,{cwd:dir,encoding:'utf8'})
+  assert.equal(git('init','--quiet').status,0)
+  run(dir,'install','--apply')
+  const status=git('check-ignore','--no-index',lock,'.devbotflow/current','.devbotflow/running.json',
+    '.devbotflow/demo.json','.devbotflow/商品同步_abc/progress.md')
+  assert.equal(status.status,0,status.stderr)
+  assert.ok(!status.stdout.includes(lock))
+  for(const name of ['current','running.json','demo.json','progress.md'])assert.ok(status.stdout.includes(name))
+  assert.equal(git('add','--dry-run',lock).status,0)
+  const old='.agents/devbotflow.lock.json'
+  fs.copyFileSync(path.join(dir,lock),path.join(dir,old))
+  const content=read(dir,lock)
+  for(const cmd of ['verify','install','upgrade'])assert.match(run(dir,cmd,...(cmd==='verify'?[]:['--apply']),'fail'),/同时存在|冲突/)
+  assert.equal(read(dir,lock),content)
+  assert.equal(read(dir,old),content)
 })
 test('增选端、手工入口、私有字段和回退',t=>{
   const dir=tmp(t),custom='项目规则\n参见 .agents/skills/devbotflow/SKILL.md\n'

@@ -7,7 +7,7 @@ import path from 'node:path'
 import {pkg} from './bundle.mjs'
 import {withRelease} from './channel.mjs'
 import {clients,validateState,verifyActual} from './project.mjs'
-import {assertIdle,lockFile,oldLockFile,read,rollback,targetRoot,uninstall} from './transaction.mjs'
+import {assertIdle,projectLock,oldLockFile,read,rollback,targetRoot,uninstall} from './transaction.mjs'
 
 const cliVersion=JSON.parse(read(pkg,'package.json')).version
 const help=`DevBotFlow CLI ${cliVersion} · 默认只操作当前目录，另选工程用 --target <目录>
@@ -20,16 +20,17 @@ const help=`DevBotFlow CLI ${cliVersion} · 默认只操作当前目录，另选
   devbotflow rollback [--recover] --apply              回退上次变更或恢复中断操作
 
 install、update、uninstall 默认写入，加 --dry-run 仅预演。rollback 默认仅预演。
+install 和 update 可加 --progress-hooks 在项目内启用压缩恢复提示。
 install 和 update 默认读取 GitHub Releases，也可用 --from <可信 ZIP 或目录> 离线运行。
 模型冲突用 --prefer project 或 --prefer template 指定保留哪一方。`
 
 function installed(root){
-  const current=read(root,lockFile),former=read(root,oldLockFile)
-  if(current&&former)throw Error('工程同时存在新旧清单，请先核对归属')
-  if(!current&&!former)return
-  const state=JSON.parse(current??former)
-  validateState(state,!!former)
-  return {state,former:!!former}
+  const current=projectLock(key=>read(root,key))
+  if(!current)return
+  const former=current.key===oldLockFile
+  const state=JSON.parse(current.data)
+  validateState(state,former)
+  return {state,former}
 }
 
 function runInstaller(command,root,v,old,{dir,version,manifestSha256,source}){
@@ -42,6 +43,7 @@ function runInstaller(command,root,v,old,{dir,version,manifestSha256,source}){
   const script=command==='update'?'upgrade':'install'
   const args=['scripts/'+script+'.mjs','--target',root,v['dry-run']?'--dry-run':'--apply']
   for(const name of v.client??[])args.push('--client',name)
+  if(v['progress-hooks'])args.push('--progress-hooks')
   if(v.prefer)args.push('--prefer',v.prefer)
   // 使用目标版本配套的迁移与合并逻辑，CLI 不需要随每次工作流发布重新安装。
   const result=spawnSync(process.execPath,args,{cwd:dir,stdio:'inherit',windowsHide:true})
@@ -59,7 +61,7 @@ async function main([command,...args]){
   if(['-v','--version'].includes(command))return console.log(cliVersion)
   const flag={type:'boolean'},str={type:'string'}
   const write={apply:flag,'dry-run':flag}
-  const release={...write,from:str,prefer:str}
+  const release={...write,from:str,prefer:str,'progress-hooks':flag}
   const options={
     install:{...release,client:{...str,multiple:true}},
     update:release,version:{},verify:{},uninstall:write,rollback:{...write,recover:flag}

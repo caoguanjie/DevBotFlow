@@ -13,7 +13,17 @@ test('项目自管入口保留所有权并写入新路径',()=>{
   let result
   const batch={read:()=>Buffer.from(original),put:(key,text)=>{result={key,text}}}
   assert.deepEqual(entry(batch,'AGENTS.md',{owner:'project'},false,true),{owner:'project'})
-  assert.deepEqual(result,{key:'AGENTS.md',text:original.replaceAll('devflow','devbotflow')})
+  assert.deepEqual(result,{key:'AGENTS.md',text:original.replace(oldLockFile,lockFile).replaceAll('devflow','devbotflow')})
+})
+
+test('旧清单升级只改本工程入口路径，保留示例与非清单文件',()=>{
+  const old='.agents/devbotflow.lock.json'
+  const prefix='使用 `.agents/skills/devbotflow/SKILL.md`，版本见 '
+  const notes='\n'+old+'.bak\n../other/'+old+'\n```text\n'+old+'\n```\n'
+  let result
+  const batch={read:()=>Buffer.from(prefix+old+notes),put:(_,text)=>{result=text}}
+  assert.deepEqual(entry(batch,'AGENTS.md',{owner:'project'},false,false,true),{owner:'project'})
+  assert.equal(result,prefix+lockFile+notes)
 })
 
 test('旧名称升级和回退保留项目规则、校验清单和链接',t=>{

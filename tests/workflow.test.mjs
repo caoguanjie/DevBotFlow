@@ -8,14 +8,18 @@ const skill = fileURLToPath(new URL('../skills/devbotflow/', import.meta.url))
 const entry = 'SKILL.md'
 const references = ['delegation', 'orchestration', 'review', 'verification', 'workflow']
 const roles = ['builder-checker', 'explorer', 'researcher', 'reviewer', 'tester', 'worker']
+const stages = ['01-intake', '02-investigation', '03-design', '04-builder-check', '05-plan',
+  '06-task', '07-verification', '08-review', '09-repair', '10-delivery']
+const templates = ['templates/progress/progress.md', ...stages.map(name => `templates/progress/stages/${name}.md`)]
 const referencePath = name => `references/${name}.md`
 const rolePath = name => `roles/${name}.md`
+const documents = [entry, ...references.map(referencePath), ...roles.map(rolePath), ...templates]
 const read = file => readFileSync(join(skill, file), 'utf8')
 
 test('唯一通用入口只加载清单所选的当前客户端适配说明', () => {
   const body = read(entry)
   assert.match(body, /^---\nname: devbotflow\n/m)
-  assert.match(body, /\.agents\/devbotflow\.lock\.json/)
+  assert.match(body, /\.devbotflow\/devbotflow\.lock\.json/)
   assert.match(body, /`schemaVersion`.*`entryProtocol`.*整数 `1`/)
   assert.match(body, /`clients`.*当前客户端.*\.agents\/skills\/devbotflow\/adapters\/<客户端名>\.md/)
   for (const client of ['codex', 'claude', 'workbuddy']) assert.ok(body.includes(`\`${client}\``))
@@ -25,13 +29,14 @@ test('唯一通用入口只加载清单所选的当前客户端适配说明', ()
 
 test('通用运行文档保持跨端，不带旧路径、私有模型或调用工具名', () => {
   const forbidden = /\.codex\/|\.claude\/|astra-workflow|astra-local|\/Users\/|codex-auto-review|gpt-[\w.-]+|agent_type|fork_context|spawn_agent|followup_task|close_agent|send_input|delegate_start|codebase-memory-mcp/i
-  for (const file of [entry, ...references.map(referencePath), ...roles.map(rolePath)]) {
+  for (const file of documents) {
     assert.doesNotMatch(read(file), forbidden, file)
   }
 })
 
-test('所有参考和六份角色说明可从入口到达，文档内相对链接有效', () => {
-  for (const [directory, names] of [['references', references], ['roles', roles]]) {
+test('参考、角色和进度模板从入口可达，所有相对链接均在 Skill 内有效', () => {
+  for (const [directory, names] of [['references', references], ['roles', roles],
+    ['templates/progress', ['progress']], ['templates/progress/stages', stages]]) {
     const files = readdirSync(join(skill, directory)).filter(name => name.endsWith('.md')).sort()
     assert.deepEqual(files, names.map(name => `${name}.md`))
   }
@@ -56,7 +61,7 @@ test('所有参考和六份角色说明可从入口到达，文档内相对链�
       pending.push(next)
     }
   }
-  assert.deepEqual([...visited].sort(), [entry, ...references.map(referencePath), ...roles.map(rolePath)].sort())
+  assert.deepEqual([...visited].sort(), [...documents].sort())
 })
 
 test('复杂任务先独立检查设计，再分别批准设计、计划并核对开发授权', () => {

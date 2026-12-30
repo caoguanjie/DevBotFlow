@@ -52,7 +52,7 @@ if(v.restored){
     .replace(new RegExp('^<!-- '+tag+':start -->[\\s\\S]*?^<!-- '+tag+':end -->','m'),'<entry>')
     .replace(tree,'<index>')
   const prior=outside(original,'astra-workflow',/^│   ├── agents\/ +# 子智能体角色与权限\n│   └── skills\/astra-workflow\/ +# [^\n]+\n├── \.agents\/skills\/ +# 项目共享 Skills$/m)
-  const current=outside(text,'devbotflow',/^│   └── agents\/ +# 子智能体角色与权限\n├── \.agents\/ +# 共享研发流程与项目技能\n│   ├── devbotflow\.lock\.json +# 已安装版本与受管范围\n│   └── skills\/ +# DevBotFlow、专业方法和项目扩展$/m)
+  const current=outside(text,'devbotflow',/^│   └── agents\/ +# 子智能体角色与权限\n├── \.devbotflow\/devbotflow\.lock\.json +# 已安装版本与受管范围\n├── \.agents\/ +# 共享研发流程与项目技能\n│   └── skills\/ +# DevBotFlow、专业方法和项目扩展$/m)
   assert.ok(prior.includes('<entry>')&&prior.includes('<index>')&&current===prior,'项目规则超出入口或目录索引的获准替换范围')
   const oldLock=JSON.parse(read(before,'skills-lock.json'))
   let transferred=0

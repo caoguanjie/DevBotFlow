@@ -85,10 +85,10 @@ test('只有注释中的路径不算项目入口',t=>{
   fs.writeFileSync(path.join(dir,'AGENTS.md'),'<!-- 历史参考 .agents/skills/devbotflow/SKILL.md -->')
   assert.equal(entry(new Batch(dir),'AGENTS.md').owner,'devbotflow')
 })
-test('备份目录不能指向目标外部',t=>{
+for(const home of ['.devbotflow','.agents/.devbotflow']) test('备份目录不能指向目标外部 '+home,t=>{
   const dir=setup(t),external=setup(t)
   fs.mkdirSync(path.join(dir,'.agents'))
-  fs.symlinkSync(external,path.join(dir,'.agents/.devbotflow'),'dir')
+  fs.symlinkSync(external,path.join(dir,home),'dir')
   assert.throws(()=>new Batch(dir),/拒绝/)
   assert.deepEqual(fs.readdirSync(external),[])
 })

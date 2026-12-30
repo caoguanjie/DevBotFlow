@@ -311,8 +311,10 @@ devbotflow/
 sample-app/
 ├── AGENTS.md                          # 项目入口
 ├── CLAUDE.md                          # 引用 AGENTS.md
+├── .devbotflow/
+│   ├── devbotflow.lock.json           # 共享版本与受管文件清单
+│   └── .gitignore                     # 仅放行共享清单，本机记录不提交
 ├── .agents/
-│   ├── devbotflow.lock.json           # 工程选用的版本与受管文件
 │   └── skills/
 │       ├── devbotflow/                # 通用流程、角色和链接同步脚本
 │       ├── brainstorming/             # 一份生成的方法，保留配套文件
@@ -404,7 +406,9 @@ DevBotFlow 保留上游文件名、方法原名、专业提示词、模板、脚
 
 #### 空目录安装结果
 
-每种安装都创建 `.agents/devbotflow.lock.json`、`.agents/skills/devbotflow/`、受管方法及资源和 `AGENTS.md`。以下只列额外产物。
+自 1.1.2 起，`devbotflow update` 把原有 `.agents/devbotflow.lock.json` 迁至工程根 `.devbotflow/`，与本机快照分开管理。预演保留原位，回退恢复对应版本的清单路径。新旧清单并存时先核实归属。
+
+每种安装都创建 `.devbotflow/devbotflow.lock.json`、`.agents/skills/devbotflow/`、受管方法及资源和 `AGENTS.md`。以下只列额外产物。
 
 | 安装选择 | 额外生成 | 如何确认入口 |
 |---|---|---|
@@ -457,7 +461,7 @@ WorkBuddy 的发布包按第 5.3 节所引开放平台结构提供 `name`、中�
 | 维护者升级 Superpowers 或 Ponytail | 上游原件、相关补丁、`sources.lock` 和派生方法 | 一个发布版本只对应一套确定的方法。项目选择该版本时一起更新 `.agents/skills` |
 | 一个项目调整某端模型 | 该端的项目配置。将来新项目的默认值另改适配模板 | 只影响指定工程和客户端，不重写公共流程、其他客户端模型、个人插件或业务规则 |
 
-`sources.lock` 负责上游原件。使用端的 `.agents/devbotflow.lock.json` 记录 DevBotFlow 版本、发行摘要、上游版本、入口协议、已选适配器、受管文件相对路径及摘要、受管链接目标和必要的配置字段基线。不存凭据、绝对路径和聊天记录。项目已有的 `skills-lock.json` 如也登记了同名方法，要在接管时明确移交维护权，只处理可确认来源的重叠条目，保留其他技能。禁止两个更新器互相覆盖。
+`sources.lock` 负责上游原件。使用端的 `.devbotflow/devbotflow.lock.json` 记录 DevBotFlow 版本、发行摘要、上游版本、入口协议、已选适配器、受管文件相对路径及摘要、受管链接目标和必要的配置字段基线。不存凭据、绝对路径和聊天记录。项目已有的 `skills-lock.json` 如也登记了同名方法，要在接管时明确移交维护权，只处理可确认来源的重叠条目，保留其他技能。禁止两个更新器互相覆盖。
 
 #### 发行包与版本约定
 
@@ -468,7 +472,7 @@ WorkBuddy 的发布包按第 5.3 节所引开放平台结构提供 `name`、中�
 | 记录 | 首版约定 |
 |---|---|
 | 发行清单 `manifest.json` | `schemaVersion=1`、`version`、`entryProtocol=1`、`files`。按包内相对路径排序，逐项记录路径、内容摘要和执行属性，不把清单自身放入清单。解压前检查路径边界，安装前核对实物与清单 |
-| 工程清单 `.agents/devbotflow.lock.json` | `schemaVersion=1`、`version`、`manifestSha256`、`entryProtocol`、`sources`、`clients`、`files`、`links`、`configFields`。来源含上游版本和提交号。客户端列表只列本工程已选择的端 |
+| 工程清单 `.devbotflow/devbotflow.lock.json` | `schemaVersion=1`、`version`、`manifestSha256`、`entryProtocol`、`sources`、`clients`、`files`、`links`、`configFields`。来源含上游版本和提交号。客户端列表只列本工程已选择的端 |
 | 文件、链接与配置 | 文件记录项目相对路径、安装时摘要、执行属性及用途。链接记录路径和相对目标原文，另查最终落点。混合配置只登记字段路径、上次管理值的摘要或受管段落摘要，不锁定整个用户文件 |
 | 摘要与兼容 | 对实际文件字节使用 SHA-256，写小写十六进制。`manifestSha256` 对随包清单原始字节计算。首版只接受已支持的清单结构和相同入口协议整数。升级前需能读取旧结构或提供明确迁移，未知结构不写入 |
 
@@ -522,13 +526,13 @@ node scripts/verify.mjs --target ../sample-app --client workbuddy
 
 | 路径或资源 | 谁负责 | 禁止的行为 |
 |---|---|---|
-| `.agents/skills/devbotflow`、两组受管方法和资源、`.agents/devbotflow.lock.json` | DevBotFlow 安装、升级与恢复程序。仅在首次接管或清单能证明归属时处理 | 其他同步工具不得改方法正文、补丁、发行版本或工具清单 |
+| `.agents/skills/devbotflow`、两组受管方法和资源、`.devbotflow/devbotflow.lock.json` | DevBotFlow 安装、升级与恢复程序。仅在首次接管或清单能证明归属时处理 | 其他同步工具不得改方法正文、补丁、发行版本或工具清单 |
 | 其他项目文件、扩展 Skill 和自定义命令 | 由项目维护。默认只读项目规则 | 不扫描接管非受管目录，不移除其他工具或个人配置 |
 | `.claude/skills/<名称>` | DevBotFlow 随包的链接函数是唯一写入实现。安装时按工具清单生成受管链接，项目同步命令按工具和项目两份清单调用同一函数核对和修复。项目技能由项目登记 | 不允许同名双重归属。日常同步只恢复已受管的缺失或失效链接，不接管陌生实体，不更新工作流版本 |
 | `.codex/agents`、`.claude/agents` 和相关客户端配置 | 已选择的适配器仅维护生成的角色和声明字段。区分项目人工维护内容与上次生成内容 | 不覆盖私有角色、自定义模型、未登记字段或其他端配置。WorkBuddy 的客户端导入由用户控制 |
 | 项目 `AGENTS.md`、`skills-lock.json` 中的重叠记录 | 普通工程仅由安装器维护明确标记的入口块。有自定义调度入口时由项目维护。原锁文件的重叠项由一次性迁移明确移交 | 不重写整份入口或第三方技能锁，不重复启动流程 |
 
-链接函数只执行登记过的相对链接操作。默认只使用 `.agents/devbotflow.lock.json`，无需项目另建清单或同步命令。若项目有自有技能，可在调用链接函数时显式传入允许同步的名称与项目内相对目标，作为可选的项目清单。两张清单输入冲突时，写入前停止并打印双方来源。这样修复 Claude 快捷入口不需要重新发布工作流。
+链接函数只执行登记过的相对链接操作。默认只使用 `.devbotflow/devbotflow.lock.json`，无需项目另建清单或同步命令。若项目有自有技能，可在调用链接函数时显式传入允许同步的名称与项目内相对目标，作为可选的项目清单。两张清单输入冲突时，写入前停止并打印双方来源。这样修复 Claude 快捷入口不需要重新发布工作流。
 
 #### 一次变更的恢复范围
 

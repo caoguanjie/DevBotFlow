@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {digest,pkg,getSources} from './bundle.mjs'
-import {safe,read} from './transaction.mjs'
+import {safe,read,lockFile} from './transaction.mjs'
 import {roleDigest} from './model_config.mjs'
 
 const known=JSON.parse(read(pkg,'adapters/codex/legacy.json'))
@@ -15,7 +15,17 @@ export function knownRole(name,data){
   return known.roles[name]===roleDigest(Buffer.from(plain)) ? (data.includes(quick)?quick:'') : null
 }
 
-// 保留旧工程非受管部分的排版，仅迁移已知的旧目录索引。
+// 只替换已知的目录索引，其他项目说明保持原排版。
+const sharedTree=[
+  ('├── '+lockFile).padEnd(39)+'# 已安装版本与受管范围',
+  '├── .agents/                           # 共享研发流程与项目技能',
+  '│   └── skills/                        # DevBotFlow、专业方法和项目扩展',
+]
+export function moveLockIndex(text){
+  const eol=text.includes('\r\n')?'\r\n':'\n'
+  const old=[sharedTree[1],'│   ├── devbotflow.lock.json           # 已安装版本与受管范围',sharedTree[2]]
+  return text.replace(old.join(eol),sharedTree.join(eol))
+}
 export function migrateIndex(text){
   const old=[
     '│   ├── agents/                        # 子智能体角色与权限',
@@ -25,9 +35,7 @@ export function migrateIndex(text){
   const eol=text.includes('\r\n')?'\r\n':'\n'
   return text.replace(old.join(eol),[
     '│   └── agents/                        # 子智能体角色与权限',
-    '├── .agents/                           # 共享研发流程与项目技能',
-    '│   ├── devbotflow.lock.json           # 已安装版本与受管范围',
-    '│   └── skills/                        # DevBotFlow、专业方法和项目扩展',
+    ...sharedTree,
   ].join(eol))
 }
 function collect(batch,dir,out,validate){

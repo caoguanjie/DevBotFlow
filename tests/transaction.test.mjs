@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {Batch, pending, rollback} from '../scripts/transaction.mjs'
+import {Batch, lockFile, previousLockFile, pending, rollback} from '../scripts/transaction.mjs'
 
 function setup(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'devbotflow-tx-'))
@@ -39,4 +39,121 @@ test('计划形成后修改的文件不会被覆盖',t=>{
   fs.writeFileSync(path.join(root,'AGENTS.md'),'刚修改')
   assert.throws(()=>b.apply(),/AGENTS.md/)
   assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),'刚修改')
+})
+
+function legacyHistory(t){
+  const {b,root}=setup(t)
+  b.apply()
+  const home=path.join(root,'.devbotflow'),legacy=path.join(root,'.agents/.devbotflow')
+  fs.writeFileSync(path.join(home,'.gitignore'),'*\n')
+  fs.renameSync(home,legacy)
+  const id=fs.readFileSync(path.join(legacy,'current'),'utf8')
+  return {root,home,legacy,id}
+}
+
+test('升级合并本机快照与已有会话，预演与失败不搬迁，回退保留进度',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  const progress=path.join(home,'abc123/progress.md')
+  fs.mkdirSync(path.dirname(progress),{recursive:true})
+  fs.writeFileSync(progress,'暂停，A07')
+  const b=new Batch(root,'upgrade')
+  b.put('AGENTS.md','新版')
+  b.show()
+  assert.deepEqual(fs.readdirSync(home),['abc123'])
+  assert.throws(()=>b.apply(()=>{throw Error('验收失败')}),/验收失败/)
+  assert.equal(fs.readFileSync(path.join(legacy,'current'),'utf8'),id)
+  b.apply()
+  assert.equal(fs.existsSync(legacy),false)
+  assert.match(fs.readFileSync(path.join(home,'.gitignore'),'utf8'),/!\/?devbotflow\.lock\.json/)
+  rollback(root,{apply:true})
+  assert.equal(fs.readFileSync(path.join(home,'current'),'utf8'),id)
+  rollback(root,{apply:true})
+  assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),'保留')
+  assert.equal(fs.readFileSync(progress,'utf8'),'暂停，A07')
+})
+
+test('同版 update 没有受管文件变化时也迁移旧目录，未知内容原地保留',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  fs.writeFileSync(path.join(legacy,'local.txt'),'工程自己的文件')
+  new Batch(root,'upgrade').apply()
+  assert.equal(fs.readFileSync(path.join(home,'current'),'utf8'),id)
+  assert.equal(fs.existsSync(path.join(legacy,id+'.json')),false)
+  assert.equal(fs.readFileSync(path.join(legacy,'local.txt'),'utf8'),'工程自己的文件')
+  assert.equal(fs.readFileSync(path.join(legacy,'.gitignore'),'utf8'),'*\n')
+})
+
+test('合并快照中断后，update 只复用同一文件的硬链接',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  fs.mkdirSync(home)
+  fs.writeFileSync(path.join(home,'.gitignore'),'*\n')
+  for(const name of [id+'.json','current'])fs.linkSync(path.join(legacy,name),path.join(home,name))
+  const b=new Batch(root,'upgrade')
+  b.show()
+  assert.ok(fs.existsSync(path.join(legacy,'current')))
+  b.apply()
+  assert.equal(fs.existsSync(legacy),false)
+  rollback(root,{apply:true})
+  assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),'保留')
+})
+
+test('旧快照迁移不改写已有忽略规则，不接受运行记录冲突或快照链接',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  fs.mkdirSync(home)
+  const ignore=path.join(home,'.gitignore')
+  fs.writeFileSync(ignore,'personal/')
+  assert.throws(()=>new Batch(root,'upgrade'),/忽略规则/)
+  assert.equal(fs.readFileSync(ignore,'utf8'),'personal/')
+  fs.unlinkSync(ignore)
+  for(const dir of [legacy,home])fs.writeFileSync(path.join(dir,'running.json'),'{}')
+  assert.throws(()=>rollback(root,{recover:true,apply:true}),/同时/)
+  for(const dir of [legacy,home])fs.unlinkSync(path.join(dir,'running.json'))
+  const key=path.join(legacy,id+'.json')
+  fs.renameSync(key,key+'.orig')
+  fs.symlinkSync(key+'.orig',key)
+  assert.throws(()=>new Batch(root,'upgrade'),/迁移冲突/)
+  assert.ok(fs.lstatSync(key).isSymbolicLink())
+})
+
+test('旧版中断仍可在原位置恢复，不在两个目录间猜测或覆盖快照',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  const marker=path.join(legacy,'running.json')
+  fs.writeFileSync(marker,JSON.stringify({id,pid:process.pid}))
+  assert.equal(pending(root),true)
+  assert.throws(()=>new Batch(root,'upgrade'),/未完成/)
+  rollback(root,{recover:true,apply:false})
+  assert.ok(fs.existsSync(marker))
+  rollback(root,{recover:true,apply:true})
+  assert.equal(pending(root),false)
+  assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),'保留')
+  assert.equal(fs.existsSync(home),false)
+  fs.mkdirSync(home)
+  fs.writeFileSync(path.join(home,'current'),'另一份历史')
+  assert.throws(()=>new Batch(root,'upgrade'),/冲突|同时/)
+  fs.unlinkSync(path.join(home,'current'))
+  fs.writeFileSync(path.join(home,id+'.json'),'保留')
+  assert.throws(()=>new Batch(root,'upgrade').apply(),/冲突/)
+  assert.equal(fs.readFileSync(path.join(home,id+'.json'),'utf8'),'保留')
+  assert.ok(fs.existsSync(path.join(legacy,id+'.json')))
+})
+
+test('清单切换验收失败时恢复原路径，保留已存在的会话进度',t=>{
+  const {root,home,legacy,id}=legacyHistory(t)
+  const previous=path.join(root,previousLockFile),next=path.join(root,lockFile)
+  const progress=path.join(home,'s1/progress.md')
+  fs.mkdirSync(path.dirname(progress),{recursive:true})
+  fs.writeFileSync(progress,'未完成')
+  fs.writeFileSync(previous,'{"version":"1.1.1"}')
+  const b=new Batch(root,'upgrade')
+  b.set(previousLockFile,null)
+  b.put(lockFile,'{"version":"1.1.2"}')
+  assert.throws(()=>b.apply(()=>{
+    assert.ok(!fs.existsSync(previous)&&fs.existsSync(next))
+    throw Error('验收失败')
+  }),/验收失败/)
+  assert.equal(fs.readFileSync(previous,'utf8'),'{"version":"1.1.1"}')
+  assert.equal(fs.existsSync(next),false)
+  assert.equal(fs.readFileSync(path.join(legacy,'current'),'utf8'),id)
+  assert.equal(fs.readFileSync(progress,'utf8'),'未完成')
+  assert.equal(pending(root),false)
+  assert.throws(()=>b.set('.devbotflow/s1/progress.md',null),/受管范围/)
 })

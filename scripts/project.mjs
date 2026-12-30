@@ -2,11 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {build,readLock,digest,names,pkg} from './bundle.mjs'
-import {Batch,bytes,lockFile,oldLockFile,json,read,safe,snapshot,ownership} from './transaction.mjs'
+import {Batch,bytes,lockFile,previousLockFile,oldLockFile,projectLock,json,read,safe,snapshot,ownership} from './transaction.mjs'
 import {linksFor,planLinks,verifyLinks,linkText} from '../skills/devbotflow/scripts/links.mjs'
 import {inventory,wbPath} from './release.mjs'
 import {codex,entry,nativeNames} from './entries.mjs'
 import {explicit,transfer,pluginCheck,inspectLegacy} from './legacy.mjs'
+import {planProgress,verifyProgress} from './progress.mjs'
 import {roleDigest} from './model_config.mjs'
 
 export const clients=['claude','codex','workbuddy']
@@ -104,7 +105,12 @@ export function verifyActual(root,state,{beforeRetire=false,former=false}={}){
     }
   }
   verifyLinks(root,state.links)
-  if(!beforeRetire&&!read(root,former?oldLockFile:lockFile)?.equals(json(state)))throw Error('最终工程清单不一致')
+  verifyProgress(root,state)
+  if(!beforeRetire){
+    const installed=projectLock(key=>read(root,key))
+    if(!installed||former!==(installed.key===oldLockFile)||!installed.data.equals(json(state)))
+      throw Error('最终工程清单不一致')
+  }
 }
 
 function checkVersion(command,old,release,opts,rename) {
@@ -163,13 +169,13 @@ function ensureOwned(batch,old,allowed,desired,state) {
 export function prepare(root,command,opts) {
   const release=inventory(),sources=readLock()
   const batch=new Batch(root,command)
-  const raw=batch.read(lockFile)
-  const former=batch.read(oldLockFile)
-  if(raw&&former)throw Error('工程同时存在新旧清单，请先核对归属')
-  const rename=Boolean(former)
+  const current=projectLock(key=>batch.read(key))
+  const rename=current?.key===oldLockFile
+  const relocate=current?.key===previousLockFile
   if(rename&&command!=='upgrade')throw Error('检测到 DevFlow 安装，请先用 upgrade 迁移名称')
+  if(relocate&&command==='install'&&!opts.modelsOnly)throw Error('检测到旧清单，请先用 upgrade 迁移清单')
   if(!rename&&batch.get(formerDir))throw Error('保留缺少旧清单的技能目录 '+formerDir)
-  const installed=raw??former
+  const installed=current?.data
   const old=installed?JSON.parse(installed):null
   if(installed&&!old)throw Error('无效的工程清单')
   checkVersion(command,old,release,opts,rename)
@@ -184,7 +190,7 @@ export function prepare(root,command,opts) {
     codex(batch,config,modelOptions)
     const state={...old,configFields:config}
     state.ownershipSha256=ownership(state)
-    batch.put(lockFile,json(state))
+    batch.put(current.key,json(state))
     return {batch,state}
   }
   const state={schemaVersion:1,version:release.version,manifestSha256:release.manifestSha256,entryProtocol:1,
@@ -192,7 +198,8 @@ export function prepare(root,command,opts) {
   const desired=runtime(release.files,sources,selected)
   const legacy=selected.includes('codex')?inspectLegacy(batch,opts.migrate):{retire:[]}
   const allowed=transfer(batch,sources,!old&&(opts.adopt||opts.migrate))
-  config['AGENTS.md']=entry(batch,'AGENTS.md',config['AGENTS.md'],opts.migrate,rename)
+  const moveLock=relocate&&command==='upgrade'
+  config['AGENTS.md']=entry(batch,'AGENTS.md',config['AGENTS.md'],opts.migrate,rename,moveLock)
   if(selected.includes('codex')) {
     codex(batch,config,modelOptions,legacy.models)
     for(const name of managedNames(state)) {
@@ -202,7 +209,7 @@ export function prepare(root,command,opts) {
   }
   if(selected.includes('claude')) {
     pluginCheck(batch,opts.disablePlugin)
-    config['CLAUDE.md']=entry(batch,'CLAUDE.md',config['CLAUDE.md'],false,rename)
+    config['CLAUDE.md']=entry(batch,'CLAUDE.md',config['CLAUDE.md'],false,rename,moveLock)
     for(const name of nativeNames(batch,'claude')){
       const key='.claude/agents/'+name
       desired.set(key,{data:release.files.get('adapters/claude/agents/'+name).data,purpose:'claude',executable:false})
@@ -219,10 +226,12 @@ export function prepare(root,command,opts) {
     const loc=release.released?wbPath:'dist/workbuddy-'+release.version+'/devbotflow.zip'
     console.log('WorkBuddy 本地入口包',path.join(pkg,loc),fs.existsSync(path.join(pkg,loc))?'导入状态须在桌面端核实':'待打包')
   }
+  planProgress(batch,state,opts.progressHooks)
   state.ownershipSha256=ownership(state)
   validateState(state)
   if(legacy.retire.length)batch.checkpoint(legacy.retire[0],()=>verifyActual(root,state,{beforeRetire:true}))
   for(const key of legacy.retire)batch.set(key,null)
-  batch.put(lockFile,json(state))
+  if(moveLock)batch.set(previousLockFile,null)
+  batch.put(relocate&&!moveLock?previousLockFile:lockFile,json(state))
   return {state,batch}
 }

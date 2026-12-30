@@ -7,7 +7,7 @@ import toml from '../vendor/smol-toml/index.cjs';
 
 const root = new URL('../', import.meta.url);
 const shared = '.agents/skills/devbotflow';
-const lock = '.agents/devbotflow.lock.json';
+const lock = '.devbotflow/devbotflow.lock.json';
 const roles = [
   { name: 'builder-checker', codex: 'builder_checker', tools: 'Read, Glob, Grep' },
   { name: 'explorer', codex: 'explorer', tools: 'Read, Glob, Grep' },

@@ -1,9 +1,9 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import {pkg,digest,asPosix} from './bundle.mjs'
-import {knownRole,migrateIndex,oldEntry} from './legacy.mjs'
+import {knownRole,migrateIndex,moveLockIndex,oldEntry} from './legacy.mjs'
 import {codexTemplates,planModels,roleDigest} from './model_config.mjs'
-import {safe} from './transaction.mjs'
+import {safe,lockFile,previousLockFile,oldLockFile} from './transaction.mjs'
 import toml from '../vendor/smol-toml/index.cjs'
 
 const assets=path.join(pkg,'adapters/codex')
@@ -28,7 +28,7 @@ function section(text,tag,key){
   const offset=m=>m.index+m[0].indexOf(m[1])
   return text.slice(offset(markers[0]),offset(markers[1])+end.length)
 }
-export function entry(batch,key,previous,migrate=false,rename=false) {
+export function entry(batch,key,previous,migrate=false,rename=false,moveLock=false) {
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
   let text=decoder.decode(batch.read(key)),eol=text.includes('\r\n')?'\r\n':'\n'
   const original=text
@@ -45,10 +45,19 @@ export function entry(batch,key,previous,migrate=false,rename=false) {
       current=block
     } else if(former)throw Error('旧受管段落归属不明 '+key)
     text=text.replaceAll('.agents/skills/devflow/','.agents/skills/devbotflow/')
-      .replaceAll('.agents/devflow.lock.json','.agents/devbotflow.lock.json')
+      .replaceAll(oldLockFile,lockFile)
       .replace(/^([│ \t]+├── )devflow\.lock\.json {14}(?=# 已安装版本与受管范围)/gm,'$1devbotflow.lock.json           ')
       .replace(/^([│ \t]+└── skills\/\s+# )DevFlow(?=、专业方法和项目扩展)/gm,'$1DevBotFlow')
   } else if(former)throw Error('发现旧版受管入口，请核对清单后升级 '+key)
+  if(moveLock||rename){
+    // 只改本工程清单的独立路径，不改代码示例、其他工程路径或同名前缀文件。
+    const active=live(text)
+    text=moveLockIndex(text.replaceAll(previousLockFile,(match,start)=>{
+      if(!active.startsWith(match,start)||/[\w./\\-]/.test(text[start-1]??'')||
+        /[\w./\\-]/.test(text[start+match.length]??''))return match
+      return lockFile
+    }))
+  }
   if(old){
     if(!migrate||current||digest(old.replaceAll('\r\n','\n'))!==oldEntry) throw Error('请核对旧入口或手改段落 '+key)
     text=migrateIndex(text.replace(old,block))

@@ -7,8 +7,9 @@ import {spawnSync} from 'node:child_process'
 import {pkg} from '../scripts/bundle.mjs'
 import {makeRelease,unpack} from '../scripts/release.mjs'
 import {lockFile,snapshot,uninstall} from '../scripts/transaction.mjs'
+import {previousLayout} from './fixtures/previous-lock.mjs'
 
-const home='.agents/.devbotflow/'
+const home='.devbotflow/'
 function setup(t){
   t.mock.method(console,'log',()=>{})
   const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'devbotflow-remove-')))
@@ -39,7 +40,12 @@ test('卸载恢复首次安装前的原件，保留新增内容，单次回退�
   fs.writeFileSync(file('.codex/config.toml'),config)
   run(old,'install','--client','codex','--apply')
   run(old,'install','--client','claude','--apply')
-  run(pkg,'upgrade','--apply')
+  previousLayout(root)
+  const progress=file(home+'session-one/progress.md')
+  fs.mkdirSync(path.dirname(progress),{recursive:true})
+  fs.writeFileSync(progress,'待验')
+  run(pkg,'upgrade','--progress-hooks','--apply')
+  assert.equal(fs.existsSync(file('.agents/.devbotflow')),false)
   const lock=read(lockFile),index=read(home+'current')
   assert.notEqual(JSON.parse(lock).version,'0.1.0')
   const note='.agents/skills/devbotflow/工程说明.md'
@@ -49,7 +55,11 @@ test('卸载恢复首次安装前的原件，保留新增内容，单次回退�
   assert.equal(read(lockFile),lock)
   assert.equal(read(home+'current'),index)
   uninstall(root,{apply:true})
+  assert.equal(fs.readFileSync(progress,'utf8'),'待验')
+  assert.equal(fs.existsSync(file('.codex/hooks.json')),false)
+  assert.equal(fs.existsSync(file('.claude/settings.json')),false)
   assert.equal(fs.existsSync(file(lockFile)),false)
+  assert.equal(fs.existsSync(file('.agents/devbotflow.lock.json')),false)
   assert.equal(fs.existsSync(file('.agents/skills/devbotflow/SKILL.md')),false)
   assert.equal(fs.existsSync(file('.claude/skills')),false)
   assert.equal(fs.existsSync(file('CLAUDE.md')),false)
