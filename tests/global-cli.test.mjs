@@ -95,7 +95,7 @@ test('全局命令在当前工程安装并升级，CLI 不必重装，版本、�
   run('update','--apply','--dry-run',/预演/)
   run('update','--client','claude',/client/)
   run('update','--progress-hooks')
-  assert.equal(JSON.parse(fs.readFileSync(path.join(app,'.codex/hooks.json'))).hooks.SessionStart[0].matcher,'compact')
+  assert.equal(JSON.parse(fs.readFileSync(path.join(app,'.codex/hooks.json'))).hooks.SessionStart[0].matcher,'^(compact|resume|startup)$')
   assert.equal(fs.existsSync(legacy),false)
   assert.deepEqual(fs.readFileSync(path.join(home,original+'.json')),history)
   assert.equal(fs.existsSync(previous),false)

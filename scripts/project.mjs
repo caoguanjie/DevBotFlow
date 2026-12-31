@@ -226,7 +226,7 @@ export function prepare(root,command,opts) {
     const loc=release.released?wbPath:'dist/workbuddy-'+release.version+'/devbotflow.zip'
     console.log('WorkBuddy 本地入口包',path.join(pkg,loc),fs.existsSync(path.join(pkg,loc))?'导入状态须在桌面端核实':'待打包')
   }
-  planProgress(batch,state,opts.progressHooks)
+  planProgress(batch,state,opts.progressHooks,old?.version)
   state.ownershipSha256=ownership(state)
   validateState(state)
   if(legacy.retire.length)batch.checkpoint(legacy.retire[0],()=>verifyActual(root,state,{beforeRetire:true}))

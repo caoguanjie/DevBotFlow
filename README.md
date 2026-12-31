@@ -6,6 +6,8 @@
 
 [快速安装](#start) · [升级已有项目](#update) · [使用示例](#try) · [工作流程](#workflow) · [Reviewer 代码审查](#reviewer) · [变更记录](CHANGELOG.md) · [文档索引](#read)
 
+**[1.1.3 更新](CHANGELOG.md#v113)**　任务完成后原位收尾，清掉旧断点。重开会话时按原 ID 恢复，换会话时可[指定旧任务和进度文件](docs/guides/04-跨客户端协作.md#换会话继续同一项工作)。无需新增交接表。
+
 **1.1.2 更新**　长任务中断后，主智能体先核实做到哪一步，再补齐遗漏的检查。查看[恢复流程图和商品同步示例](CHANGELOG.md#v112)。Codex、Claude Code 可[按项目启用压缩提示](INSTALL.md#压缩后恢复)。
 
 **1.1.1 更新**　工作流和 Reviewer 共用[同一份审查规则](skills/devbotflow/references/review.md)。看看[一条发现如何被确认或排除](#review-evidence)，以及[修复后何时需要复审](#re-review)。
@@ -14,10 +16,10 @@
 
 ## 快速开始
 
-准备好 Node.js 22.14 及以上版本、npm 和 Git。首次安装或从旧版升级时，先用下面的命令安装 1.1.2 命令行工具。
+准备好 Node.js 22.14 及以上版本、npm 和 Git。首次安装或从旧版升级时，先用下面的命令安装 1.1.3 命令行工具。
 
 ```sh
-npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.2/devbotflow-1.1.2.tgz
+npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.3/devbotflow-1.1.3.tgz
 ```
 
 这一步只安装全局命令 `devbotflow`，不会给业务项目添加 npm 依赖。进入**目标项目根目录**，运行 `devbotflow version` 查看工具和项目各自的版本。项目已安装工作流时，直接[升级](#update)。
@@ -45,7 +47,7 @@ Claude Code 需要创建目录软链接的权限。使用 WorkBuddy 时，从[�
 devbotflow update
 ```
 
-工具从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases/latest) 获取最新正式版，校验发行包后只升级当前项目，沿用已选客户端。升级到 1.1.2 时会把清单和快照[迁到工程根目录](docs/maintenance/升级诊断与恢复.md#快照目录迁移)下的 `.devbotflow/`。旧版命令行工具无法识别新清单，迁移后请使用新版工具或同版 ZIP 中的脚本。[离线安装](INSTALL.md#manual) · [指定版本与回退](#maintenance)
+工具从 [GitHub Releases](https://github.com/caoguanjie/DevBotFlow/releases/latest) 获取最新正式版，校验发行包后只升级当前项目，沿用已选客户端。从 1.1.1 或更早版本升级时会把清单和快照[迁到工程根目录](docs/maintenance/升级诊断与恢复.md#快照目录迁移)下的 `.devbotflow/`。旧版命令行工具无法识别新清单，迁移后请使用新版工具或同版 ZIP 中的脚本。[离线安装](INSTALL.md#manual) · [指定版本与回退](#maintenance)
 
 ### 确认安装或升级成功
 
@@ -765,7 +767,7 @@ sample-app/
 
 ### 升级工作流
 
-1.1.2 命令行工具可以管理新旧两种清单。新版项目在 `.devbotflow/devbotflow.lock.json` 里记录自己的版本和已选客户端。你可以先升级一个项目，其他项目继续使用原版。
+1.1.3 命令行工具可以管理新旧两种清单。新版项目在 `.devbotflow/devbotflow.lock.json` 里记录自己的版本和已选客户端。你可以先升级一个项目，其他项目继续使用原版。
 
 | 想做什么 | 在项目根目录执行 |
 |---|---|
@@ -780,8 +782,8 @@ sample-app/
 **离线升级或固定版本**时，把可信 ZIP 和同名 `.zip.sha256` 放在一起。例如，发行包在项目旁的 `releases/` 目录时，先预演，核对后再执行第二条命令。
 
 ```sh
-devbotflow update --from "../releases/devbotflow-1.1.2.zip" --dry-run
-devbotflow update --from "../releases/devbotflow-1.1.2.zip"
+devbotflow update --from "../releases/devbotflow-1.1.3.zip" --dry-run
+devbotflow update --from "../releases/devbotflow-1.1.3.zip"
 ```
 
 升级后运行 `devbotflow verify`，用同一版本再次预演应显示 `0 项变更`。使用 WorkBuddy 时，在桌面端重新导入新版入口。没有全局命令时，可以用 [ZIP 内的升级脚本](docs/maintenance/升级诊断与恢复.md#把一个工程升级到新版)。

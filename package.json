@@ -1,11 +1,11 @@
 {
   "name": "devbotflow",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "DevBotFlow 跨客户端研发工作流安装与升级工具",
   "license": "UNLICENSED",
   "bin": {"devbotflow": "scripts/devbotflow.mjs"},
   "files": [
-    "NOTICE.md", "vendor", "adapters/codex/legacy.json", "skills/devbotflow/scripts/links.mjs",
+    "NOTICE.md", "vendor", "adapters/codex/legacy.json", "skills/devbotflow/scripts/links.mjs", "skills/devbotflow/scripts/progress.mjs",
     "scripts/devbotflow.mjs", "scripts/channel.mjs", "scripts/bundle.mjs", "scripts/release.mjs",
     "scripts/project.mjs", "scripts/progress.mjs", "scripts/entries.mjs", "scripts/legacy.mjs", "scripts/model_config.mjs",
     "scripts/transaction.mjs", "scripts/windows.mjs"

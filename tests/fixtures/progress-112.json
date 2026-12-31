@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --input-type=commonjs -e \"(function devbotflowCompact(client){ try { const fs=require('node:fs'),path=require('node:path'); const event=JSON.parse(fs.readFileSync(0,'utf8')); const id=event.session_id; if(event.hook_event_name!=='SessionStart'||event.source!=='compact'||event.agent_id)return; if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||/^(current|con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(id))return; if(!path.isAbsolute(event.cwd))return; let dir=fs.realpathSync(event.cwd); if(dir!==fs.realpathSync(process.cwd()))return; const stat=file=>fs.lstatSync(file,{throwIfNoEntry:false}); while(dir!==path.dirname(dir)){ const home=path.join(dir,'.devbotflow'); if(stat(home)){ const lock=path.join(home,'devbotflow.lock.json'); if(!stat(home).isDirectory()||!stat(lock)?.isFile())return; const state=JSON.parse(fs.readFileSync(lock,'utf8')); if(state.schemaVersion!==1||state.entryProtocol!==1||!state.configFields?.progressHooks?.includes(client))return; if(stat(path.join(home,'running.json'))||stat(path.join(dir,'.agents','.devbotflow','running.json')))return; const folder=path.join(home,id),file=path.join(folder,'progress.md'); if(!stat(folder)?.isDirectory()||!stat(file)?.isFile())return; fs.accessSync(file,fs.constants.R_OK); const additionalContext='DevBotFlow 恢复。先完整读取项目根下的 .devbotflow/'+id+'/progress.md。按最新请求核对任务、授权、断点和在途操作，按需查阅阶段规则及实际证据，补齐遗漏后继续。'; process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'SessionStart',additionalContext}})); return; } if(stat(path.join(dir,'.git'))||stat(path.join(dir,'.agents','devbotflow.lock.json')))return; dir=path.dirname(dir); } }catch{} })('codex')\""
+          }
+        ]
+      }
+    ]
+  }
+}

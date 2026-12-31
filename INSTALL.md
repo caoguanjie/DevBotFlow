@@ -12,14 +12,14 @@
 
 ## 安装一次全局命令
 
-首次安装或升级命令行工具时，可直接从 [GitHub 正式版](https://github.com/caoguanjie/DevBotFlow/releases/tag/v1.1.2) 获取 1.1.2。npm 将它装到本机全局工具目录。业务项目无需新增 npm 依赖，也无需调整客户端全局设置。
+首次安装或升级命令行工具时，可直接从 [GitHub 正式版](https://github.com/caoguanjie/DevBotFlow/releases/tag/v1.1.3) 获取 1.1.3。npm 将它装到本机全局工具目录。业务项目无需新增 npm 依赖，也无需调整客户端全局设置。
 
 ```sh
-npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.2/devbotflow-1.1.2.tgz
+npm install -g https://github.com/caoguanjie/DevBotFlow/releases/download/v1.1.3/devbotflow-1.1.3.tgz
 devbotflow --version
 ```
 
-已有可信的本地安装包时，可在文件所在目录执行 `npm install -g ./devbotflow-1.1.2.tgz`。首次接入的工程运行下方的 `install` 命令，已接入的工程用 `devbotflow update` 升级。迁移到 1.1.2 后，旧版工具无法识别新清单，请改用新版工具或新版解压包内的脚本，详见[快照目录迁移](docs/maintenance/升级诊断与恢复.md#快照目录迁移)。
+已有可信的本地安装包时，可在文件所在目录执行 `npm install -g ./devbotflow-1.1.3.tgz`。首次接入的工程运行下方的 `install` 命令，已接入的工程用 `devbotflow update` 升级。迁移到 1.1.2 后，旧版工具无法识别新清单，请改用新版工具或新版解压包内的脚本，详见[快照目录迁移](docs/maintenance/升级诊断与恢复.md#快照目录迁移)。
 
 进入要操作的工程根目录，或加 `--target "工程路径"`。命令不会向上查找工程，也不会批量更新相邻工程。新项目可以是没有 Git 仓库的空目录。目标磁盘需要支持硬链接，Claude Code 还需要目录符号链接权限。
 
@@ -46,19 +46,21 @@ devbotflow update --from "../devbotflow/dist"
 
 从 1.1.2 起，共享 Skill 要求主智能体在持续多步任务获准写入后维护 `.devbotflow/<session_id>/progress.md`。同一会话按任务原名分段。普通问答和只读讨论不建档。没有 Hook 时，恢复和阶段交接检查仍由主智能体执行。
 
-Codex、Claude Code 可选用项目级压缩提示。请使用支持该选项的 1.1.2 或更新版本的 CLI 和发行包。首次安装时在 `install` 后加 `--progress-hooks`，已安装工程可以这样启用。下例假设当前目录已有可信的 1.1.2 ZIP 和配套的 `.zip.sha256` 文件。
+Codex、Claude Code 可选用项目级压缩提示。请使用支持该选项的 1.1.2 或更新版本的 CLI 和发行包。首次安装时在 `install` 后加 `--progress-hooks`，已安装工程可以这样启用。下例假设当前目录已有可信的 1.1.3 ZIP 和配套的 `.zip.sha256` 文件。
 
 ```sh
-devbotflow update --from ./devbotflow-1.1.2.zip --progress-hooks --dry-run
-devbotflow update --from ./devbotflow-1.1.2.zip --progress-hooks
+devbotflow update --from ./devbotflow-1.1.3.zip --progress-hooks --dry-run
+devbotflow update --from ./devbotflow-1.1.3.zip --progress-hooks
 devbotflow verify
 ```
 
 在解压目录运行离线脚本时，`scripts/install.mjs` 和 `scripts/upgrade.mjs` 同样接受该选项。工具为工程已选的受支持客户端分别合并 `.codex/hooks.json`、`.claude/settings.json`，保留其他配置。以后升级沿用原选择。WorkBuddy 使用公共恢复规则。需要撤销最近一次操作时，按[回退说明](docs/maintenance/升级诊断与恢复.md#撤销最近一次变更)先预演。
 
-只注册 `SessionStart` 的 `compact` 匹配。命令使用本机 Node.js，在会话工作目录内定位工程，只提示可读的本会话进度文件位置，不读取进度正文、不写文件、不调用模型。启动、恢复旧会话、清空和分叉不触发。请在可信工程中检查配置，按客户端要求启用或信任 Hook。Codex 可用 `/hooks` 查看待审定义。参见 [Codex Hook 信任](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) 和 [Claude Code SessionStart](https://code.claude.com/docs/en/hooks#sessionstart)。
+1.1.2 的提示只匹配 `compact`。从 1.1.3 起，已启用的 Codex 和 Claude Code 工程升级时会替换未经修改的 1.1.2 提示。用户改过的配置会停止合并并提示核对。请使用配套版本的 CLI 或解压包脚本验证新配置，按客户端要求重新检查并信任更新后的命令。Codex 可用 `/hooks` 查看待审定义。参见 [Codex Hook 信任](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) 和 [Claude Code SessionStart](https://code.claude.com/docs/en/hooks#sessionstart)。
 
-验收时在目标客户端确认压缩前后会话 ID 一致，压缩后先读取原进度，再按原任务的授权和未完项继续。命令测试通过不能单独证明客户端已经启用提示。
+`SessionStart` 在压缩或恢复原会话时提示本会话记录。新会话接手可[明确给出旧进度路径和任务](docs/guides/04-跨客户端协作.md#换会话继续同一项工作)。启动或恢复时，仅当本会话没有记录，才会提示本次启动指定的旧文件。清空、分叉和子智能体不触发。命令只提示经校验的工程相对路径，不读进度正文、不写文件、不调用模型。
+
+验收时查看客户端实际回执、主会话读过的文件和继续执行的结果。确认收尾只改已完成的任务段，旧会话和其他待办仍在。命令测试通过不能单独证明客户端已经启用提示。
 
 ## 直接使用离线 ZIP
 
@@ -94,13 +96,13 @@ devbotflow verify
 
 ### 1. 校验并解压
 
-以下示例用 1.1.2。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
+以下示例用 1.1.3。先在压缩包所在目录核对摘要。SHA-256 是文件内容的指纹，应与可信发布者提供的值一致。拿到其他版本时替换文件名。
 
 | 终端 | 命令 | 正常结果 |
 |---|---|---|
-| macOS | `shasum -a 256 -c devbotflow-1.1.2.zip.sha256` | 文件名后显示 `OK` |
-| Linux | `sha256sum -c devbotflow-1.1.2.zip.sha256` | 提示校验成功 |
-| Windows PowerShell | `Get-FileHash .\devbotflow-1.1.2.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
+| macOS | `shasum -a 256 -c devbotflow-1.1.3.zip.sha256` | 文件名后显示 `OK` |
+| Linux | `sha256sum -c devbotflow-1.1.3.zip.sha256` | 提示校验成功 |
+| Windows PowerShell | `Get-FileHash .\devbotflow-1.1.3.zip -Algorithm SHA256` | 比较 `Hash` 和摘要文件开头的 64 位值，忽略大小写 |
 
 摘要不符就停止，重新取得配套文件。将 ZIP 解压到一个新的空目录，保留内部文件名和目录结构。进入能直接看到 `INSTALL.md`、`manifest.json` 和 `scripts/` 的 `devbotflow/` 目录。
 
